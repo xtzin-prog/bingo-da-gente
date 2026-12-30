@@ -2,7 +2,7 @@
 
 Bingo clássico brasileiro de 75 pedras para jogar com a turma, pelo celular.
 
-**Jogar:** https://xtzin-prog.github.io/bingo-da-gente/
+**Jogar:** https://bingo-da-gente.dexify.workers.dev
 
 ## Como funciona
 
@@ -14,7 +14,7 @@ Bingo clássico brasileiro de 75 pedras para jogar com a turma, pelo celular.
 
 ## Por dentro
 
-- `index.html`, `style.css`, `js/`: o jogo, sem dependências, no GitHub Pages.
+- `index.html`, `style.css`, `js/`: o jogo, sem dependências. O servidor entrega esses arquivos direto da branch `main`, então toda mudança entra no ar em até 5 minutos.
 - `server/`: as salas ao vivo, em Cloudflare Workers com Durable Objects. O sorteio e a conferência das cartelas acontecem no servidor.
 
 Para rodar no computador:

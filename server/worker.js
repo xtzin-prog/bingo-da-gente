@@ -9,7 +9,7 @@ const HOST_GONE_MS = 90000;
 const EMPTY_ROOM_MS = 6 * 3600e3;
 const SWEEP_MS = 45000;
 
-const ORIGINS = [/^https:\/\/xtzin-prog\.github\.io$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
+const ORIGINS = [/^https:\/\/bingo-da-gente\.dexify\.workers\.dev$/, /^https:\/\/xtzin-prog\.github\.io$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
 const okOrigin = (o) => ORIGINS.some((r) => r.test(o || ''));
 
 /* ---------- utilidades ---------- */
@@ -58,6 +58,20 @@ function linesMissing(card, have, missing) {
   return out;
 }
 
+/* ---------- páginas do jogo ---------- */
+// O jogo é servido direto do repositório público: o que entra na main aparece no ar em até 5 minutos.
+const TYPES = { html: 'text/html; charset=utf-8', css: 'text/css; charset=utf-8', js: 'text/javascript; charset=utf-8', svg: 'image/svg+xml', woff2: 'font/woff2' };
+async function site(path) {
+  const file = path === '/' ? 'index.html' : path.slice(1);
+  const type = /^(index\.html|style\.css|(js|img|fonts)\/[\w-]+\.\w+)$/.test(file) && TYPES[file.split('.').pop()];
+  if (!type) return null;
+  for (const base of ['https://raw.githubusercontent.com/xtzin-prog/bingo-da-gente/main/', 'https://cdn.jsdelivr.net/gh/xtzin-prog/bingo-da-gente@main/']) {
+    const r = await fetch(base + file, { cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': 300, '300-599': 0 } } }).catch(() => null);
+    if (r?.ok) return new Response(r.body, { headers: { 'content-type': type, 'cache-control': type === TYPES.woff2 ? 'public, max-age=604800' : 'public, max-age=60', 'x-content-type-options': 'nosniff' } });
+  }
+  return new Response('O jogo não carregou. Tente de novo em instantes.', { status: 502 });
+}
+
 /* ---------- entrada ---------- */
 export default {
   async fetch(req, env) {
@@ -65,7 +79,10 @@ export default {
     const origin = req.headers.get('Origin');
     const cors = { 'Access-Control-Allow-Origin': okOrigin(origin) ? origin : 'null', 'Access-Control-Allow-Headers': 'content-type', Vary: 'Origin' };
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
-    if (url.pathname === '/') return new Response('Bingo da Gente: servidor no ar.');
+    if (req.method === 'GET' && !req.headers.get('Upgrade')) {
+      const page = await site(url.pathname);
+      if (page) return page;
+    }
     if (!okOrigin(origin)) return new Response('origem não permitida', { status: 403 });
     const lobby = env.LOBBY.get(env.LOBBY.idFromName('lobby'));
 
