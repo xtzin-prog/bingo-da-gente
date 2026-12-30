@@ -1,0 +1,10 @@
+{
+  "name": "bingo-da-gente",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "durable_objects": { "bindings": [
+    { "name": "LOBBY", "class_name": "Lobby" },
+    { "name": "ROOM", "class_name": "Room" }
+  ] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Lobby", "Room"] }]
+}

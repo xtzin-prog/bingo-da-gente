@@ -1,0 +1,27 @@
+# Bingo da Gente
+
+Bingo clássico brasileiro de 75 pedras para jogar com a turma, pelo celular.
+
+**Jogar:** https://xtzin-prog.github.io/bingo-da-gente/
+
+## Como funciona
+
+1. Digite seu nome, crie uma sala ou entre em uma aberta.
+2. Todo mundo clica em **Estou pronto** e o dono da sala começa.
+3. O dono gira o globo. Cada um marca a própria cartela com feijão.
+4. Bateu? Clique em **BINGO!** antes do próximo giro. Vale horizontal, vertical, diagonal e quatro cantos. Se o globo girar de novo, aquele jeito passou batido e só dá para ganhar de outro.
+5. No fim, o dono recolhe as cartelas e sorteia um prêmio entre elas, ou guarda para acumular com as próximas rodadas.
+
+## Por dentro
+
+- `index.html`, `style.css`, `js/`: o jogo, sem dependências, no GitHub Pages.
+- `server/`: as salas ao vivo, em Cloudflare Workers com Durable Objects. O sorteio e a conferência das cartelas acontecem no servidor.
+
+Para rodar no computador:
+
+```sh
+npx wrangler dev --config server/wrangler.jsonc   # salas, porta 8787
+npx http-server . -p 8080                         # jogo
+```
+
+Para publicar o servidor: `npx wrangler deploy --config server/wrangler.jsonc`.
