@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Nós Dois</title>
+<meta name="description" content="Um jogo para casal, um celular para cada. Adivinhem, desenhem e disputem a prenda.">
+<meta property="og:title" content="Nós Dois">
+<meta property="og:description" content="Entra aqui: quero ver se você me conhece mesmo.">
+<meta name="theme-color" content="#ffcfdb">
+<link rel="icon" href="/nosdois/icone.svg">
+<link rel="preload" href="/fonts/shrikhand-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/nosdois/estilo.css">
+</head>
+<body>
+<header id="top" hidden></header>
+<main id="app"></main>
+<footer id="foot" hidden>
+  <button id="snd" class="link"></button>
+  <button id="quit" class="link"></button>
+</footer>
+<div id="toast" role="status"></div>
+<div id="net" role="status">Sem conexão. Tentando voltar…</div>
+<dialog id="dlg"></dialog>
+<script type="module" src="/nosdois/jogo.js"></script>
+</body>
+</html>

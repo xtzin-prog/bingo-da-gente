@@ -25,3 +25,9 @@ npx http-server . -p 8080                         # jogo
 ```
 
 Para publicar o servidor: `npx wrangler deploy --config server/wrangler.jsonc`.
+
+## Nós Dois
+
+Jogo para casal, um celular para cada: https://bingo-da-gente.dexify.workers.dev/nosdois
+
+Páginas em `nosdois/` (perguntas em `nosdois/perguntas.js`) e salas em `server/nosdois.js`. `server/index.js` é a entrada que junta os dois jogos.
