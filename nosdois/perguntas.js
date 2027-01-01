@@ -125,7 +125,7 @@ Dançar uma música inteira
 Buscar água sempre que pedirem, até amanhã
 Cantar um refrão com a mão no peito
 Cafuné por 10 minutos
-Deixar quem ganhou escolher o filme
+Ceder a escolha do próximo filme
 Contar um segredo bobo
 Um abraço de um minuto, sem falar
 Preparar um lanchinho agora

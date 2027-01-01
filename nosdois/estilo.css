@@ -93,3 +93,29 @@ dialog{margin:auto;border:0;border-radius:28px;padding:24px;width:min(88vw,380px
 .bit{position:fixed;left:50%;top:42%;font-size:26px;pointer-events:none;z-index:8}
 @media(max-height:620px){h2{font-size:26px}main{gap:12px;padding:10px 0}.cell{aspect-ratio:1/.84}.discs:not(.logo){height:186px}.mode{min-height:54px;padding:6px 14px}}
 @media(prefers-reduced-motion:reduce){*,*::before{animation-duration:.01s!important;animation-delay:0s!important;transition:none!important}}
+
+/* brincadeiras novas */
+.modes h3{font-size:17px;margin-top:14px}
+.rope{position:relative;height:56px;border-radius:28px;background:linear-gradient(90deg,var(--c0) 50%,var(--c1) 50%)}
+.rope i{position:absolute;left:50%;top:-4px;bottom:-4px;width:4px;margin-left:-2px;background:var(--ink)}
+.rope b{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:34px;line-height:52px;width:52px;text-align:center;border-radius:50%;background:#fff;transition:left .15s linear}
+.rope~.pad .n{color:inherit}.pad.go .n{color:#fff}
+.pad.bomb,.pad.face{height:min(38svh,280px);text-align:center}.pad span:not(.n){display:block}
+.pad.hot{background:var(--me);color:#fff}.pad.hot span{animation:shake .25s linear infinite}
+@keyframes shake{25%{transform:rotate(-7deg) translateX(-3px)}75%{transform:rotate(7deg) translateX(3px)}}
+.boom{font-size:110px;line-height:1.1}
+.slots{display:flex;justify-content:center;gap:10px}.slots i{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:#fff8;font:700 22px/1 Barlow}.slots i.f{background:var(--me);font-size:34px}
+.opt.tall{min-height:124px}.opt.tall small{display:block;font-size:16px;line-height:1.2;margin-top:10px}
+.fights{display:grid;gap:10px}.fights div{display:grid;grid-template-columns:64px 1fr 64px;align-items:center;text-align:center;animation:in .4s var(--out) backwards;line-height:1.2}
+.fights span{font-size:34px;width:64px;height:64px;border-radius:50%;background:#fff8;display:grid;place-items:center}.fights span.w:first-child{background:var(--c0)}.fights span.w:last-child{background:var(--c1)}
+.four{display:grid;grid-template-columns:1fr 1fr;gap:10px}.four button{height:min(19svh,130px);border-radius:26px;background:var(--paper);font-size:52px;line-height:1;touch-action:none}
+.four small{display:block;font-size:15px;font-weight:700;margin-top:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.four .his{background:#fff8;box-shadow:inset 0 0 0 3px #fff}.four .lit{background:var(--ink);color:#fff;transform:scale(1.04)}
+.track{position:relative;height:44px;border-radius:22px;background:linear-gradient(90deg,var(--c1),var(--paper),var(--c0));margin:8px 0}
+.track i{position:absolute;top:50%;font-style:normal;transform:translate(-50%,-50%)}.track .t{width:58px;height:58px;border-radius:50%;border:9px solid var(--ink);background:var(--paper)}
+.track .g{width:34px;height:34px}.track .g::before{content:"❤️";font-size:30px;line-height:34px}
+.ends{display:flex;justify-content:space-between;gap:24px;line-height:1.2}.ends b{max-width:46%}.ends b:last-child{text-align:right}
+input[type=range]{appearance:none;-webkit-appearance:none;touch-action:none;height:58px;padding:0 10px;background:var(--paper)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:42px;height:42px;border-radius:50%;background:var(--ink)}input[type=range]:disabled{opacity:.5}
+.tale{text-align:left}.tale p{font-size:20px;line-height:1.5}mark{background:none;font-weight:700;color:var(--t0)}mark.m1{color:var(--t1)}
+.pad.low{height:min(36svh,300px)}
+.pad.bomb span:not(.n),.pad.face span{font-size:96px;line-height:1.1}.pad.bomb small,.pad.face small{display:block;padding:10px 20px 0}

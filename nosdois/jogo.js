@@ -1,5 +1,6 @@
 import { WS } from '/js/config.js';
 import { QUEM, SOBRE, MENTE, DESENHO, ACHA, PRENDA } from './perguntas.js';
+import { KINDS2, brincadeiras } from './brincadeiras.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -28,6 +29,7 @@ const sfx = {
   tick: () => tone(660, 0, 0.09),
   hit: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.35 + i * 0.09, 0.28)),
   miss: () => { tone(233, 0.3, 0.2); tone(185, 0.46, 0.35); },
+  boom: () => { tone(70, 0, 0.7, 'sawtooth', 0.3); tone(48, 0.05, 0.9, 'square', 0.2); },
   no: () => tone(150, 0, 0.16, 'square', 0.06),
 };
 
@@ -51,8 +53,11 @@ const KINDS = {
   desenho: { ico: '✏️', name: 'Desenha aí', how: 'Um desenha, o outro adivinha.', co: 1, pool: DESENHO },
   reflexo: { ico: '⚡', name: 'Mão rápida', how: 'Tocou no coração primeiro, ganhou.' },
   acha: { ico: '👀', name: 'Cadê o diferente?', how: 'Quem achar os três mais rápido leva.', pool: ACHA },
+  ...KINDS2,
 };
-const MIX = ['quem', 'reflexo', 'sobre', 'sobre', 'mente', 'acha', 'desenho', 'quem', 'sobre', 'sobre', 'reflexo', 'mente', 'acha', 'desenho'];
+const isDuel = (k) => !KINDS[k]?.co && !KINDS[k]?.fun && k !== 'prenda';
+// Partidas começadas antes das brincadeiras novas seguem com a lista antiga.
+const OLD_MIX = ['quem', 'reflexo', 'sobre', 'sobre', 'mente', 'acha', 'desenho', 'quem', 'sobre', 'sobre', 'reflexo', 'mente', 'acha', 'desenho'];
 const uses = (k) => (k === 'acha' ? 3 : 1);
 
 function rng(a) {
@@ -61,11 +66,21 @@ function rng(a) {
 function shuffle(list, r) { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 const hash = (s) => [...s].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619), 2166136261);
 
-const listFor = (mode) => (mode === 'mix' ? MIX : Array(mode === 'desenho' ? 6 : 8).fill(KINDS[mode] ? mode : 'quem'));
+// Partida completa: 14 rodadas. "Me conhece?" vem em dupla, uma vez para cada, e as outras se revezam de uma partida para a outra.
+function mixFor(S) {
+  const deck = shuffle(Object.keys(KINDS).filter((k) => k !== 'sobre'), rng(hash(S.code + 'mix')));
+  const pick = Array.from({ length: 12 }, (_, i) => deck[((S.n - 1) * 12 + i) % deck.length]), R = rng(S.seed ^ 0x2c1b3c6d);
+  const duels = shuffle([...pick.filter(isDuel), 'sobre'], R), calm = shuffle(pick.filter((k) => !isDuel(k)), R), out = [];
+  while (duels.length || calm.length) out.push((duels.length > calm.length ? duels : calm).shift());
+  out.splice(out.indexOf('sobre'), 0, 'sobre');
+  return out;
+}
+const lenOf = (mode) => (mode === 'mix' ? 14 : mode === 'desenho' ? 6 : KINDS[mode]?.len || 8);
+const listFor = (S) => (S.cfg.mode !== 'mix' ? Array(lenOf(S.cfg.mode)).fill(KINDS[S.cfg.mode] ? S.cfg.mode : 'quem') : S.cfg.v >= 2 ? mixFor(S) : OLD_MIX);
 // Cada sala percorre as perguntas numa ordem própria, sem repetir até acabar a lista.
 function build(S) {
   const off = { ...S.cfg.off }, turn = {};
-  const rounds = listFor(S.cfg.mode).map((k, i) => {
+  const rounds = listFor(S).map((k, i) => {
     const r = { k, seed: (S.seed + i * 7919) | 0, who: 0 }, pool = KINDS[k].pool;
     r.who = (S.n + (turn[k] = (turn[k] ?? -1) + 1)) % 2;
     if (pool) {
@@ -75,7 +90,7 @@ function build(S) {
     }
     return r;
   });
-  if (rounds.some((r) => !KINDS[r.k].co)) rounds.push({ k: 'prenda', seed: S.seed ^ 0x5bd1e995 });
+  if (rounds.some((r) => isDuel(r.k))) rounds.push({ k: 'prenda', seed: S.seed ^ 0x5bd1e995 });
   return { rounds, off };
 }
 // Resultado de uma rodada: {co, hit} nas de dupla, {win: 0|1|-1} nos duelos.
@@ -84,6 +99,7 @@ function judge(r, [a, b]) {
   if (r.k === 'desenho') return { co: 1, hit: !!(r.who ? a : b)?.ok };
   if (r.k === 'sobre') return { win: Number(a) === Number(b) ? 1 - r.who : -1 };
   if (r.k === 'prenda') return {};
+  if (MORE.judge[r.k]) return MORE.judge[r.k](r, [a, b]);
   const ms = [a, b].map((x) => (x?.ms > 0 ? Number(x.ms) : Infinity));
   return { win: ms[0] === ms[1] ? -1 : ms[0] < ms[1] ? 0 : 1 };
 }
@@ -98,7 +114,7 @@ function score(S, G) {
 /* ---------- conexão ---------- */
 let key = mem.get('key');
 if (!key) mem.set('key', key = crypto.randomUUID());
-let conn, S, G, code = '', lives = [], shown = '', round = {}, cleanups = [], menu = false;
+let conn, S, G, code = '', lives = [], marks = [], shown = '', round = {}, cleanups = [], menu = false;
 const nm = (i) => esc(S.players[i]?.name);
 
 function connect(c, opts = {}) {
@@ -141,14 +157,17 @@ function receive(m, opts) {
   const old = S;
   S = m;
   if (!old) { mem.set('room', code); history.replaceState(null, '', '?sala=' + code); }
-  if (m.lives) { lives = []; m.lives.forEach(addLive); } else if (!old || old.n !== m.n || old.step !== m.step) lives = [];
+  if (m.lives) { lives = []; marks = []; m.lives.forEach(addLive); } else if (!old || old.n !== m.n || old.step !== m.step) { lives = []; marks = []; }
   const other = S.players[1 - S.me];
   if (other) mem.set('with', other.name);
   if (old && !old.players[1 - S.me] && other) { sfx.hit(); toast(`${other.name} chegou!`); }
   S.t0 = performance.now() - S.age;
   G = S.cfg && build(S);
   // Resposta que se perdeu numa queda de conexão vai de novo.
+  // Depois de uma queda, as brincadeiras ao vivo se remontam com o que foi perdido.
+  const resync = m.lives && old && G && S.step < S.cfg.total && !round.sent && KINDS[G.rounds[S.step].k]?.quiet;
   if (round.sent && round.at === `${S.n}:${S.step}` && !S.did[S.me]) conn.send({ t: 'ans', v: round.sent });
+  if (resync) shown = '';
   draw();
 }
 function answer(v) { round.sent = v; round.at = `${S.n}:${S.step}`; conn.send({ t: 'ans', v }); }
@@ -206,7 +225,7 @@ function draw() {
     else if (!active) (menu || !S.cfg || S.cfg.stopped) ? modes() : finale();
     else {
       const r = G.rounds[S.step];
-      both ? reveal(r) : PLAY[r.k](r);
+      both ? reveal(r) : (PLAY[r.k] || MORE.play[r.k])(r);
     }
   }
   if (active) update(both);
@@ -223,7 +242,7 @@ function drawTop(active) {
 function update(both) {
   const o = 1 - S.me, h = $('hint'), nx = $('next');
   const away = S.players[o].on ? '' : `${S.players[o].name} saiu da tela. `;
-  if (h && !both) h.textContent = S.did[S.me] && !round.busy ? away + `Esperando ${S.players[o].name}…` : S.did[o] && !round.busy && G.rounds[S.step].k !== 'prenda' ? `${S.players[o].name} já respondeu.` : away;
+  if (h && !both) h.textContent = KINDS[G.rounds[S.step].k]?.quiet ? away : S.did[S.me] && !round.busy ? away + `Esperando ${S.players[o].name}…` : S.did[o] && !round.busy && G.rounds[S.step].k !== 'prenda' ? `${S.players[o].name} já respondeu.` : away;
   if (nx) { nx.disabled = S.rdy[S.me]; nx.textContent = S.rdy[S.me] ? `Esperando ${S.players[o].name}…` : S.step + 1 >= S.cfg.total ? 'Ver o resultado' : 'Continuar'; }
 }
 
@@ -242,19 +261,19 @@ function alone() {
 function modes() {
   screen(`<h2>O que vamos jogar?</h2>
     <button class="btn" data-m="mix">Partida completa</button>
-    <p class="sub">Um pouco de tudo, uns 10 minutos. No fim, quem perder os duelos paga uma prenda.</p>
-    <div class="modes">${Object.entries(KINDS).map(([k, v]) => `<button class="mode" data-m="${k}"><span>${v.ico}</span><div><b>${v.name}</b><small>${v.how}</small></div></button>`).join('')}</div>`);
+    <p class="sub">Um pouco de tudo, uns 15 minutos. No fim, quem perder os duelos paga uma prenda.</p>
+    <div class="modes">${[['Duelos', (k) => isDuel(k)], ['Juntos', (k) => KINDS[k].co], ['Só pra rir', (k) => KINDS[k].fun]].map(([t, f]) => `<h3>${t}</h3>` + Object.keys(KINDS).filter(f).map((k) => `<button class="mode" data-m="${k}"><span>${KINDS[k].ico}</span><div><b>${KINDS[k].name}</b><small>${KINDS[k].how}</small></div></button>`).join('')).join('')}</div>`);
   on('[data-m]', (b) => {
-    const mode = b.dataset.m, l = listFor(mode);
+    const mode = b.dataset.m;
     sfx.tap();
-    conn.send({ t: 'go', cfg: { mode, off: G ? G.off : {}, total: l.length + (l.some((k) => !KINDS[k].co) ? 1 : 0) } });
+    conn.send({ t: 'go', cfg: { v: 2, mode, off: G ? G.off : {}, total: lenOf(mode) + (mode === 'mix' || isDuel(mode) ? 1 : 0) } });
   });
 }
 const PHRASE = [[90, 'Uma alma em dois celulares'], [70, 'Já terminam a frase um do outro'], [45, 'Afinados, com uma nota fora'], [20, 'Os opostos se atraem'], [0, 'Hora de conversar mais!']];
 function finale() {
-  const s = score(S, G), pct = s.co ? Math.round((s.hit / s.co) * 100) : null, d = s.pts[0] - s.pts[1], duel = G.rounds.some((r) => !KINDS[r.k]?.co && r.k !== 'prenda');
+  const s = score(S, G), pct = s.co ? Math.round((s.hit / s.co) * 100) : null, d = s.pts[0] - s.pts[1], duel = G.rounds.some((r) => isDuel(r.k));
   const due = G.rounds.at(-1).k === 'prenda' ? debts(G.rounds.at(-1), S.log.at(-1)) : [];
-  screen(`${pct === null ? '' : `<div class="c"><p class="kind">Sintonia de vocês</p><p class="pct">${pct}%</p><h2>${PHRASE.find((p) => pct >= p[0])[1]}</h2></div>`}
+  screen(`${pct === null ? (duel ? '' : '<h2 class="c">Fim! Essa vai para a família toda</h2>') : `<div class="c"><p class="kind">Sintonia de vocês</p><p class="pct">${pct}%</p><h2>${PHRASE.find((p) => pct >= p[0])[1]}</h2></div>`}
     ${duel ? `<p class="c"><b>${d ? `${nm(d > 0 ? 0 : 1)} venceu os duelos por ${Math.max(...s.pts)} a ${Math.min(...s.pts)}.` : `Duelos empatados em ${s.pts[0]} a ${s.pts[1]}.`}</b></p>` : ''}
     ${due.map((x) => `<div class="due"><p><b>${nm(x.who)} está devendo</b></p><h2>${x.what}</h2></div>`).join('')}
     <button class="btn" id="again">Jogar de novo</button>`);
@@ -263,7 +282,7 @@ function finale() {
 }
 
 /* ---------- jogar cada rodada ---------- */
-const head = (r, tag = KINDS[r.k].co ? 'Juntos' : 'Duelo') => `<p class="kind"><em>${tag}</em>${KINDS[r.k].name}</p>`;
+const head = (r, tag = KINDS[r.k].co ? 'Juntos' : KINDS[r.k].fun ? 'Só pra rir' : 'Duelo') => `<p class="kind"><em>${tag}</em>${KINDS[r.k].name}</p>`;
 const HINT = '<p class="hint" id="hint" role="status"></p>';
 function choose() {
   const box = app.querySelector('.opts'), mark = (b) => { b.classList.add('sel'); box.classList.add('done'); };
@@ -392,8 +411,8 @@ function dist(a, b) {
 }
 // Traço: {id, c: cor, p: [x,y,...] de 0 a 1000}. Pedaços chegam ao vivo; o traço completo (f) substitui os pedaços.
 function addLive(v) {
-  if (v?.x) { lives = []; return; }
-  if (!Array.isArray(v?.p)) return;
+  if (v?.x) { lives = []; marks = []; return; }
+  if (!Array.isArray(v?.p)) { if (v && typeof v === 'object') marks.push(v); return; }
   const old = lives.find((s) => s.id === v.id);
   if (!old) lives.push({ ...v, p: [...v.p] }); else if (v.f) old.p = [...v.p]; else old.p.push(...v.p);
 }
@@ -453,6 +472,9 @@ function reveal(r) {
     good = j.win >= 0;
   } else if (r.k === 'desenho') {
     body = `<h2 class="c">${j.hit ? `Acertou! Era ${esc(r.q[0])}` : `Era ${esc(r.q[0])}`}</h2><canvas class="cv"></canvas><p class="c sub">Obra de ${nm(r.who)}.</p>`;
+  } else if (MORE.reveal[r.k]) {
+    body = MORE.reveal[r.k](r, A, j);
+    if (KINDS[r.k].fun) good = true;
   } else if (r.k === 'prenda') {
     good = true;
     body = debts(r, A).map((x) => `<div class="due"><p><b>${nm(x.who)} vai ter que</b></p><h2>${x.what}</h2></div>`).join('') + '<p class="c sub">Pode pagar agora ou ficar devendo.</p>';
@@ -465,6 +487,15 @@ function reveal(r) {
   good ? (sfx.hit(), confetti()) : sfx.miss();
   $('next').onclick = () => { sfx.tap(); conn.send({ t: 'next' }); };
 }
+
+/* ---------- brincadeiras novas ---------- */
+const MORE = brincadeiras({
+  get S() { return S; }, get round() { return round; }, get marks() { return marks; },
+  $, app, esc, nm, sfx, tone, toast, later, rng, shuffle, screen, head, HINT, choose, answer, countdown, runCleanups, secs, discs,
+  every: (f, ms) => { const t = setInterval(f, ms); cleanups.push(() => clearInterval(t)); },
+  live: (v, keep) => conn.send({ t: 'live', v, ...(keep ? { keep: 1 } : {}) }),
+  refresh: () => update(false),
+});
 
 /* ---------- rodapé e início ---------- */
 function sndLabel() { $('snd').textContent = mute ? 'Ligar som' : 'Desligar som'; }
