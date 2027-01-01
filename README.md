@@ -31,3 +31,9 @@ Para publicar o servidor: `npx wrangler deploy --config server/wrangler.jsonc`.
 Jogo para casal, um celular para cada: https://bingo-da-gente.dexify.workers.dev/nosdois
 
 Páginas em `nosdois/` (perguntas em `nosdois/perguntas.js`) e salas em `server/nosdois.js`. `server/index.js` é a entrada que junta os dois jogos.
+
+## Caju e Pitanga
+
+Aventura 3D para dois, um celular para cada: https://bingo-da-gente.dexify.workers.dev/caju
+
+Páginas em `caju/`: `fases.js` (as 12 fases), `fisica.js` (movimento e regras), `cena.js` e `bonecos.js` (3D), `som.js` e `jogo.js` (telas e conexão). As salas usam o mesmo servidor do Nós Dois, em `/par/CÓDIGO`. `three-0.188.js` é o three.js (licença MIT) só com o que o jogo usa.

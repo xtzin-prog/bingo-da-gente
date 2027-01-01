@@ -10,17 +10,17 @@ const clean = (s, max) => [...String(s ?? '').normalize('NFC').replace(/[\p{C}\u
 
 export async function nosdois(req, env) {
   const { pathname } = new URL(req.url);
-  const room = pathname.match(/^\/duo\/([A-Z]{5})$/);
+  const room = pathname.match(/^\/(duo|par)\/([A-Z]{5})$/); // par: salas do Caju e Pitanga
   if (room) {
     if (!ORIGIN.test(req.headers.get('Origin') || '')) return new Response('origem não permitida', { status: 403 });
-    return env.DUO.get(env.DUO.idFromName(room[1])).fetch(req);
+    return env.DUO.get(env.DUO.idFromName(room[1] === 'par' ? 'caju:' + room[2] : room[2])).fetch(req);
   }
-  const m = pathname.match(/^\/nosdois(?:\/|\/([\w-]+\.(?:css|js|svg)))?$/);
+  const m = pathname.match(/^\/(nosdois|caju)(?:\/|\/([\w.-]+\.(?:css|js|svg)))?$/);
   if (!m || req.method !== 'GET') return null;
-  const file = m[1] || 'index.html';
+  const file = m[2] || 'index.html', age = file.startsWith('three-') ? 2592000 : 60;
   for (const base of REPO) {
-    const r = await fetch(base + 'nosdois/' + file, { cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': 120, '300-599': 0 } } }).catch(() => null);
-    if (r?.ok) return new Response(r.body, { headers: { 'content-type': TYPES[file.split('.').pop()], 'cache-control': 'public, max-age=60', 'x-content-type-options': 'nosniff' } });
+    const r = await fetch(base + m[1] + '/' + file, { cf: { cacheEverything: true, cacheTtlByStatus: { '200-299': 120, '300-599': 0 } } }).catch(() => null);
+    if (r?.ok) return new Response(r.body, { headers: { 'content-type': TYPES[file.split('.').pop()], 'cache-control': `public, max-age=${age}`, 'x-content-type-options': 'nosniff' } });
   }
   return new Response('O jogo não carregou. Tente de novo em instantes.', { status: 502 });
 }

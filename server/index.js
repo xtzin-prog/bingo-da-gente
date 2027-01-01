@@ -1,4 +1,4 @@
-// Entrada do Worker: /nosdois e /duo são do jogo Nós Dois, o resto é do bingo.
+// Entrada do Worker: /nosdois e /duo são do jogo Nós Dois, /caju e /par são do Caju e Pitanga, o resto é do bingo.
 import bingo, { Lobby, Room } from './worker.js';
 import { Duo, nosdois } from './nosdois.js';
 
