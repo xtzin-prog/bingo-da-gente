@@ -22,7 +22,7 @@ let prog = Array(TOTAL).fill(-1);
 function soma(l) { if (!Array.isArray(l)) return; for (let i = 0; i < TOTAL; i++) { const v = l[i]; if (Number.isInteger(v) && v >= 0 && v < 8) prog[i] = prog[i] < 0 ? v : prog[i] | v; } mem.set('prog', JSON.stringify(prog)); }
 try { soma(JSON.parse(mem.get('prog') || '[]')); } catch {}
 const nb = (v) => (v > 0 ? (v & 1) + ((v >> 1) & 1) + ((v >> 2) & 1) : 0), totalB = () => prog.reduce((a, v) => a + nb(v), 0);
-const aberta = (n) => n === 0 || prog[n - 1] >= 0 || prog[n] >= 0;
+const aberta = (n) => n % 3 === 0 || prog[n - 1] >= 0 || prog[n] >= 0;
 const meuChapeu = () => { const n = +mem.get('chap') || 0; return CHAPEUS[n] && CHAPEUS[n].custo <= totalB() ? n : 0; };
 
 /* ---------- rede ---------- */
@@ -101,9 +101,10 @@ function espera() {
 }
 const bgs = (v, n = 3) => Array.from({ length: n }, (_, i) => `<i class="bg ${v > 0 && v & (1 << i) ? '' : 'nao'}"></i>`).join('');
 function mapa() {
-  const prox = prog.findIndex((v) => v < 0), topo = ui.querySelector('.rol')?.scrollTop;
+  const ult = mem.get('ult') === '' ? 0 : +mem.get('ult'), depois = prog.findIndex((v, i) => i >= ult && v < 0 && aberta(i)), prox = depois < 0 ? prog.findIndex((v) => v < 0) : depois, topo = ui.querySelector('.rol')?.scrollTop;
   const q = souQuem(), ot = S.players[1 - S.me];
-  tela('mapa', `<div class="cart mapa"><header><h2>Fases</h2><span class="tot"><i class="bg"></i>${totalB()} de ${TOTAL * 3}</span></header><div class="rol">${MUNDOS.map((M, w) => `<section class="mundo m${w}" style="background:${['#8fce4b', '#0b7f8c', '#28356f', '#ffc2d9'][w]}"><h3>${M.nome}</h3><div class="fs">${[0, 1, 2].map((k) => { const n = w * 3 + k; return `<button class="fase ${n === prox ? 'prox' : ''}" data-n="${n}" ${aberta(n) ? '' : 'disabled'}><b>${n + 1}</b><span>${FASES[n].nome}</span><span class="bs">${bgs(prog[n])}</span></button>`; }).join('')}</div></section>`).join('')}</div>
+  bon[q].veste(meuChapeu());
+  tela('mapa', `<div class="cart mapa"><header><h2>Fases</h2><span class="tot"><i class="bg"></i>${totalB()} de ${TOTAL * 3}</span></header><div class="rol">${MUNDOS.map((M, w) => `<section class="mundo m${w}" data-w="${w}" style="background:${['#8fce4b', '#0b7f8c', '#28356f', '#ffc2d9'][w] || M.ui}"><h3>${w + 1}. ${M.nome}</h3><div class="fs">${[0, 1, 2].map((k) => { const n = w * 3 + k; return `<button class="fase ${n === prox ? 'prox' : ''}" data-n="${n}" ${aberta(n) ? '' : 'disabled'}><b>${n + 1}</b><span>${FASES[n].nome}</span><span class="bs">${bgs(prog[n])}</span></button>`; }).join('')}</div></section>`).join('')}</div>
   <div class="pe"><p><b>Você é ${q ? 'a Pitanga' : 'o Caju'}</b>, ${esc(ot.name)} é ${q ? 'o Caju' : 'a Pitanga'}${ot.on ? '' : ' (fora do jogo agora)'}</p></div><div class="pe dupla"><button class="bt v" id="tr">Trocar</button><button class="bt v" id="chp">Chapéus</button></div><div class="pe dupla"><button class="bt v" id="sm">${mudo ? 'Ligar som' : 'Tirar som'}</button><button class="bt v" id="sr">Sair</button></div></div>`, 'cheia');
   const rol = ui.querySelector('.rol'); if (topo) rol.scrollTop = topo; else if (prox > 2) rol.querySelectorAll('.mundo')[Math.floor(prox / 3)].scrollIntoView({ block: 'center' });
   for (const b of ui.querySelectorAll('.fase')) b.onclick = () => { som('toque'); vai(+b.dataset.n); };
@@ -113,7 +114,7 @@ function mapa() {
 function trocaSom() { mudo = !mudo; mem.set('mudo', mudo ? '1' : ''); mudar(mudo); acorda(); som('toque'); }
 function chapeus(volta) {
   const tem = totalB();
-  tela('chapeus', `<div class="cart"><h2>Chapéus</h2><p>Peguem brigadeiros nas fases para liberar.</p><div class="chs">${CHAPEUS.map((c, i) => `<button class="ch ${i === meuChapeu() ? 'on' : ''}" data-i="${i}" ${c.custo > tem ? 'disabled' : ''}>${c.nome}${c.custo > tem ? `<small>${c.custo} brigadeiros</small>` : ''}</button>`).join('')}</div><button class="bt" id="vt">Pronto</button></div>`);
+  tela('chapeus', `<div class="cart"><h2>Chapéus</h2><p>Peguem brigadeiros nas fases para liberar.</p><div class="chs">${CHAPEUS.map((c, i) => `<button class="ch ${i === meuChapeu() ? 'on' : ''}" data-i="${i}" ${c.custo > tem ? 'disabled' : ''}>${c.nome}${c.custo > tem ? `<small>faltam ${c.custo - tem}</small>` : ''}</button>`).join('')}</div><button class="bt" id="vt">Pronto</button></div>`);
   for (const b of ui.querySelectorAll('.ch')) b.onclick = () => { som('toque'); mem.set('chap', b.dataset.i); bon[S ? souQuem() : 0].veste(meuChapeu()); chapeus(volta); ui.firstElementChild.style.animation = 'none'; };
   $('vt').onclick = volta;
 }
@@ -145,7 +146,7 @@ function comeca() {
     if (!S || S.n !== n || jogo?.n !== n) return;
     lar = false; const m = new Mundo(F);
     jogo = { n, eu: q, m, F, pronto: true, ac: 0, env: 0, t: 0, dica: -1, junto: 0, abraco: 0, amores: 0, vistoAmor: null, r: { x: m.p[1 - q].x, y: 0, f: 0, b: -1, ang: 0, fl: 1, t: 0 }, ult: 0, chap: 0 };
-    palco.monta(m, q); poe(); palco.corta = true; bon[q].veste(meuChapeu()); bon[1 - q].veste(0); musica(F.mundo);
+    palco.monta(m, q); poe(); palco.corta = true; bon[q].veste(meuChapeu()); bon[1 - q].veste(0); { const w = F.mundo, M = MUNDOS[w]; w < 4 ? musica(w) : musica(M.mus, ((w * 5) % 7) - 3, 1 + ((w * 3) % 5) * 0.02); } mem.set('ult', F.n);
     document.querySelectorAll('.nome').forEach((e, i) => { e.textContent = nomeDe(i); });
     $('fnome').textContent = `${F.n + 1}. ${F.nome}`; $('brigs').innerHTML = bgs(0); $('hud').hidden = false; ent.x = ent.f = 0; solta();
     requestAnimationFrame(() => requestAnimationFrame(() => $('cortina').classList.remove('on')));
@@ -185,13 +186,13 @@ function carinho(q) {
 }
 function pintaB() { [...$('brigs').children].forEach((e, i) => { if (jogo.m.brig & (1 << i)) { e.classList.remove('nao'); e.classList.add('tem'); } }); }
 function eventos() {
-  const { m, F, eu: i } = jogo, W = F.mundo, po = ['#e9d6a8', '#ffe9bd', '#e0b27a', '#ffffff'][W];
+  const { m, F, eu: i } = jogo, W = F.mundo, po = ['#e9d6a8', '#ffe9bd', '#e0b27a', '#ffffff'][W] || MUNDOS[W].topo[1];
   for (const e of m.ev) { const p = m.p[e.i ?? i];
     if (e.t === 'pulo') { som('pulo'); bon[i].amassa(5); palco.solta(p.x, p.y + 0.05, p.f, 5, { cor: po, sobe: 0.7, vida: 0.4 }); }
     else if (e.t === 'chao') { som('chao'); bon[i].amassa(-6); palco.solta(p.x, p.y + 0.05, p.f, 6, { cor: po, sobe: 0.6, esp: 2, vida: 0.4 }); }
     else if (e.t === 'mola') { som('mola'); bon[i].amassa(9); }
     else if (e.t === 'ai') { som('ai'); bon[i].amassa(-7); palco.solta(p.x, p.y + 0.7, p.f, 7, { cor: ['#ffd23e', '#fff'], esp: 2.6, vida: 0.5 }); navigator.vibrate?.(30); }
-    else if (e.t === 'caiu') { som('caiu'); palco.solta(e.x, -1.4, e.f, 22, { cor: W === 3 ? ['#fff', '#ffd3e3'] : ['#fff', '#bfeff5'], sobe: 5, esp: 2, g: 11, vida: 0.9, tam: 0.3 }); }
+    else if (e.t === 'caiu') { som('caiu'); palco.solta(e.x, Math.max(-1.4, e.y + 0.6), e.f, 22, { cor: W > 3 ? (MUNDOS[W].agua || ['#fff', MUNDOS[W].borda]) : W === 3 ? ['#fff', '#ffd3e3'] : ['#fff', '#bfeff5'], sobe: 5, esp: 2, g: 11, vida: 0.9, tam: 0.3 }); }
     else if (e.t === 'volta') { const [x, y, f] = m.berco(i); palco.solta(x, y + 0.6, f, 14, { cor: [CORES[i], '#fff'], esp: 2 }); }
     else if (e.t === 'brig') { som('brig'); const b = F.brig[e.k]; palco.solta(b[0], b[1], b[2], 16, { cor: ['#ff5f8f', '#ffd23e', '#57c7ff', '#fff'], esp: 2.6, sobe: 3, vida: 0.8 }); pintaB(); }
     else if (e.t === 'placa') som('placa'); else if (e.t === 'liga') { if (e.on) som('liga'); } else if (e.t === 'ck') { som('ck'); const c = F.ck[e.k]; palco.solta(c[0], c[1] + 1, c[2], 16, { cor: ['#ff3d62', '#ffd23e', '#fff'], sobe: 3.4, esp: 2.4, vida: 0.9 }); }
@@ -225,7 +226,7 @@ function laco(ag) {
   if (!jogo?.pronto) {
     for (const e of ns) e.style.display = 'none'; seta.style.display = 'none'; if (!lar) return;
     bon.forEach((b, i) => { b.g.position.set(i ? 0.62 : -0.62, 0, -0.3); b.anima(dt, { ang: Math.PI + (i ? 0.2 : -0.2), danca: true, vy: 0 }); });
-    const ch = atual === 'chapeus'; return palco.quadro(dt, { x: 0, y: 0, f: 0.3 }, { zoom: ch ? 0.36 : 0.44, sobe: ch ? -0.7 : atual === 'espera' ? -1.3 : -0.7, corta: palco.corta });
+    const ch = atual === 'chapeus'; return palco.quadro(dt, { x: 0, y: 0, f: 0.3 }, { zoom: ch ? 0.4 : 0.44, sobe: ch ? -1.35 : atual === 'espera' ? -1.3 : -0.7, corta: palco.corta });
   }
   const { m, F, eu: i } = jogo, o = 1 - i, p = m.p[i], q = m.p[o]; jogo.t += dt;
   const livre = !jogo.acabou && atual === '' && jogo.t > 0.25;

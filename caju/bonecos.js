@@ -1,5 +1,5 @@
 // Caju e Pitanga, feitos de formas simples. O modelo olha para +z.
-import * as T from './three-0.188.js';
+import * as T from './three-0.188b.js';
 
 export const CORES = ['#ff9416', '#e3213d'];
 const mat = (c, o = {}) => new T.MeshStandardMaterial({ color: c, roughness: 0.55, ...o });
@@ -15,6 +15,12 @@ export const CHAPEUS = [
   { nome: 'Festa', custo: 18 },
   { nome: 'Coroa', custo: 25 },
   { nome: 'Anjinho', custo: 33 },
+  { nome: 'Cartola', custo: 50 },
+  { nome: 'Cozinheiro', custo: 80 },
+  { nome: 'Flores', custo: 120 },
+  { nome: 'Pirata', custo: 170 },
+  { nome: 'Astronauta', custo: 230 },
+  { nome: 'Arco-íris', custo: 300 },
 ];
 
 function chapeu(n, quem) {
@@ -43,6 +49,18 @@ function chapeu(n, quem) {
   } else if (n === 6) {
     const o = malha(new T.TorusGeometry(0.2, 0.03, 10, 28), new T.MeshStandardMaterial({ color: '#ffe68a', emissive: '#ffcf3a', emissiveIntensity: 0.8 }), 0, topo + 0.26, 0, g); o.rotation.x = 1.45;
     for (const s of [-1, 1]) { const a = esf(mat('#ffffff'), 0.2, 0.13, 0.04, s * 0.36, 0.48, -0.25, g); a.rotation.z = s * 0.6; }
+  } else if (n === 7) {
+    const p = mat('#23242e', { roughness: 0.35 }); malha(new T.CylinderGeometry(0.34, 0.34, 0.035, 26), p, 0, topo - 0.02, 0, g); malha(new T.CylinderGeometry(0.23, 0.2, 0.36, 24), p, 0, topo + 0.17, 0, g); malha(new T.CylinderGeometry(0.212, 0.206, 0.07, 24), mat('#e3213d'), 0, topo + 0.05, 0, g);
+  } else if (n === 8) {
+    const p = mat('#ffffff'); malha(new T.CylinderGeometry(0.22, 0.2, 0.2, 22), p, 0, topo + 0.07, 0, g); for (let i = 0; i < 6; i++) esf(p, 0.14, 0.12, 0.14, Math.sin(i * 1.047) * 0.14, topo + 0.24, Math.cos(i * 1.047) * 0.14, g); esf(p, 0.15, 0.13, 0.15, 0, topo + 0.3, 0, g);
+  } else if (n === 9) {
+    for (let i = 0; i < 8; i++) { const a = i * 0.785, x = Math.sin(a) * 0.22, z = Math.cos(a) * 0.22; for (let j = 0; j < 5; j++) esf(mat(['#ff7fa8', '#ffd23e', '#ffffff', '#ff8a3c'][i % 4]), 0.04, 0.03, 0.04, x + Math.sin(j * 1.257) * 0.045, topo + 0.02, z + Math.cos(j * 1.257) * 0.045, g); esf(mat('#ffc928'), 0.03, 0.03, 0.03, x, topo + 0.045, z, g); }
+  } else if (n === 10) {
+    const p = mat('#2b2530'); esf(p, 0.34, 0.2, 0.16, 0, topo + 0.06, 0.02, g); malha(new T.CylinderGeometry(0.36, 0.3, 0.07, 24), p, 0, topo - 0.02, 0, g); esf(mat('#ffffff'), 0.07, 0.065, 0.03, 0, topo + 0.1, 0.17, g); for (const s of [-1, 1]) { const o = malha(new T.CapsuleGeometry(0.014, 0.16, 3, 6), mat('#ffffff'), 0, topo + 0.03, 0.18, g); o.rotation.z = s * 1.1; } const t = esf(p, 0.085, 0.09, 0.03, 0.13, 0.56, 0.34, g); t.rotation.y = 0.33;
+  } else if (n === 11) {
+    const v = malha(bola, new T.MeshStandardMaterial({ color: '#bfeaff', transparent: true, opacity: 0.25, roughness: 0.05, depthWrite: false }), 0, 0.56, 0, g); v.scale.set(0.47, 0.45, 0.47); v.castShadow = false; malha(new T.TorusGeometry(0.4, 0.05, 10, 30), mat('#f3f5f8'), 0, 0.3, 0, g).rotation.x = 1.57; malha(new T.CylinderGeometry(0.012, 0.012, 0.2, 6), mat('#8a93a6'), 0.2, 1.02, 0, g); esf(mat('#ff5a4d'), 0.045, 0.045, 0.045, 0.2, 1.14, 0, g);
+  } else if (n === 12) {
+    ['#ff4d5e', '#ff9416', '#ffd23e', '#4cc760', '#35a7ff'].forEach((c, i) => malha(new T.TorusGeometry(0.4 - i * 0.045, 0.026, 8, 30, 3.14), new T.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.35 }), 0, topo - 0.06, 0, g)); for (const s of [-1, 1]) for (let i = 0; i < 3; i++) esf(mat('#ffffff'), 0.09, 0.08, 0.08, s * 0.32 + (i - 1) * 0.07, topo - 0.05 + (i % 2) * 0.05, 0, g);
   }
   return g;
 }
@@ -86,7 +104,7 @@ export class Boneco {
     this.pernas = [-1, 1].map((s) => { const a = new T.Group(); a.position.set(s * 0.13, 0.2, 0); this.g.add(a); malha(pe, pele, 0, -0.07, 0, a); esf(sap, 0.085, 0.06, 0.125, 0, -0.14, 0.035, a); return a; });
     this.chap = -1; this.veste(0);
   }
-  veste(n) { if (n === this.chap) return; this.chap = n; this.g2?.removeFromParent(); this.g2 = chapeu(n, this.quem); this.corpo.add(this.g2); this.topete.visible = ![1, 4, 5].includes(n); }
+  veste(n) { if (n === this.chap) return; this.chap = n; this.g2?.removeFromParent(); this.g2 = chapeu(n, this.quem); this.corpo.add(this.g2); this.topete.visible = ![1, 4, 5, 7, 8, 10].includes(n); }
   amassa(v) { this.vesm = v; }
   // e: { anda, ar, vy, ang, danca, abraco, dorme }
   anima(dt, e) {

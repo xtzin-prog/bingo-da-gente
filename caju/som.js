@@ -23,18 +23,23 @@ const S = {
 };
 export const som = (n) => { if (ac?.state === 'running' && !mudo) S[n]?.(ac.currentTime); };
 
-// Quatro temas: graus em semitons sobre a tônica, um compasso por acorde, 8 colcheias por compasso.
+// Oito temas, que mudam de tom e de andamento de um mundo para o outro: graus em semitons sobre a tônica, um compasso por acorde, 8 colcheias por compasso.
 const ac4 = { M: [0, 4, 7, 11], m: [0, 3, 7, 10], 7: [0, 4, 7, 10] };
 const TEMAS = [
   { bpm: 104, tom: 60, ac: [[0, 'M'], [9, 'm'], [2, 'm'], [7, 7]], mel: [7, , 11, 12, , 9, 7, , 4, , 7, 9, , 7, 4, , 5, , 9, 12, , 9, 5, , 11, , 7, 5, , 2, 7, ,], baixo: [1, 0, 0, 1, 1, 0, 0, 0] },
   { bpm: 96, tom: 62, ac: [[0, 'M'], [5, 'M'], [4, 'm'], [7, 7]], mel: [, 4, , 7, , 11, 9, 7, , 5, , 9, , 12, 11, 9, , 7, , 11, , 14, 12, 11, 9, , 7, , 5, , 2, ,], baixo: [1, 0, 0, 1, 0, 0, 1, 0] },
   { bpm: 126, tom: 55, ac: [[0, 7], [0, 7], [5, 7], [7, 7]], mel: [12, 12, 10, 12, 7, , 10, , 12, 12, 10, 7, 4, , 7, , 9, 9, 12, 9, 5, , 9, , 11, 9, 7, 5, 2, 4, 5, 7], baixo: [1, 0, 0, 1, 0, 0, 1, 0], bum: 1 },
   { bpm: 88, tom: 65, ac: [[0, 'M'], [4, 'm'], [5, 'M'], [7, 7]], mel: [7, , , 11, , , 14, , 11, , , 7, , , 4, , 9, , , 12, , , 16, , 14, , 11, , 7, , , ,], baixo: [1, 0, 0, 0, 1, 0, 0, 0] },
+  { bpm: 132, tom: 57, ac: [[0, 'm'], [0, 'm'], [8, 'M'], [7, 7]], mel: [0, , 3, 7, , 7, 5, 3, 0, , 3, 7, , 10, 7, , 8, , 7, 8, , 12, 8, , 7, , 11, 7, 5, 4, 2, ,], baixo: [1, 0, 1, 0, 1, 0, 1, 1], bum: 1 },
+  { bpm: 80, tom: 62, ac: [[0, 'm'], [5, 'm'], [3, 'M'], [7, 'm']], mel: [7, , , 3, , , 0, , 8, , , 5, , , , , 10, , 7, , 3, , 7, , 2, , , 5, , , , ,], baixo: [1, 0, 0, 0, 0, 0, 1, 0] },
+  { bpm: 140, tom: 60, ac: [[0, 'M'], [9, 'm'], [5, 'M'], [7, 7]], mel: [12, 11, 12, , 7, , 4, , 9, 8, 9, , 12, , 9, , 5, 7, 9, , 12, , 14, , 11, , 7, , 11, 14, , ,], baixo: [1, 0, 0, 0, 1, 0, 0, 0], bum: 1 },
+  { bpm: 112, tom: 55, ac: [[0, 'm'], [10, 'M'], [8, 'M'], [7, 7]], mel: [0, , 7, , 3, , 2, 0, , 2, , 5, , , 2, , 3, , 8, , 7, , 3, , 2, , 4, 7, , , 11, ,], baixo: [1, 0, 1, 1, 0, 0, 1, 0], bum: 1 },
 ];
-export function musica(n) { if (n === tema) return; tema = n; passo = 0; prox = 0; }
+let sobeTom = 0, ritmo = 1;
+export function musica(n, tomMais = 0, r = 1) { sobeTom = tomMais; ritmo = r; if (n === tema) return; tema = n; passo = 0; prox = 0; }
 function toca() {
   if (tema === null || ac.state !== 'running' || mudo || document.hidden) { prox = 0; return; }
-  const M = TEMAS[tema], d = 30 / M.bpm, hz = (n) => 440 * 2 ** ((n - 69) / 12);
+  const M = TEMAS[tema], d = 30 / (M.bpm * ritmo), hz = (n) => 440 * 2 ** ((n + sobeTom - 69) / 12);
   if (prox < ac.currentTime) prox = ac.currentTime + 0.05;
   while (prox < ac.currentTime + 0.2) {
     const c = Math.floor(passo / 8) % 4, k = passo % 8, volta = Math.floor(passo / 32) % 4, [r, q] = M.ac[c], base = M.tom + (r > 6 ? r - 12 : r);

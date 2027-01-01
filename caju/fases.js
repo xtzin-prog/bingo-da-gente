@@ -1,22 +1,13 @@
-// As 12 fases. Cada peça: centro em x, começo em f (para a frente), largura, comprimento e altura do topo.
-const chao = (x, f, w, d, y = 0, h = 4) => ({ k: 'chao', x, f, w, d, y, h });
-const cor = (who, x, f, w, d, y = 0, h = 0.6) => ({ k: 'cor', who, x, f, w, d, y, h });
-const ponte = (need, x, f, w, d, y = 0, o = {}) => ({ k: 'liga', jeito: 'ponte', need: [need].flat(), x, f, w, d, y: y - 3.4, h: 0.5, on: [0, 3.4, 0], ...o });
-const sobe = (need, x, f, w, d, y, dy, o = {}) => ({ k: 'liga', jeito: 'sobe', need: [need].flat(), x, f, w, d, y, h: 2, on: [0, dy, 0], ...o });
-const balsa = (need, x, f, w, d, y, on, o = {}) => ({ k: 'liga', jeito: 'balsa', need: [need].flat(), x, f, w, d, y, h: 0.5, on, ...o });
-const vai = (x, f, w, d, y, to, per, ini = 0) => ({ k: 'vai', x, f, w, d, y, h: 0.5, to, per, ini });
-const cai = (x, f, w, d, y = 0) => ({ k: 'cai', x, f, w, d, y, h: 0.6 });
-const so = (ver, x, f, w, d, y = 0, who) => ({ k: 'so', ver, who, x, f, w, d, y, h: 0.5 });
-const placa = (id, x, f, y = 0, o = {}) => ({ id, x, f, y, ...o });
-const mola = (x, f, y, v, need) => ({ x, f, y, v, need });
-const rola = (x, f, x2, f2, y, per, ini = 0, r = 0.42) => ({ k: 'rola', x, f, x2, f2, y, per, ini, r });
-const giro = (x, f, y, r, vel, ini = 0) => ({ k: 'giro', x, f, y, r, vel, ini });
+// As 12 primeiras fases, feitas à mão, e as 90 dos mundos novos, montadas por trechos.js. Cada peça: centro em x, começo em f (para a frente), largura, comprimento e altura do topo.
+import { chao, cor, ponte, sobe, balsa, vai, cai, so, placa, mola, rola, giro, constroi } from './trechos.js';
+import { NOVOS, SEMENTES } from './mundos.js';
 
 export const MUNDOS = [
   { nome: 'Pomar', cor: '#57a639' },
   { nome: 'Praia', cor: '#0f9aa8' },
   { nome: 'Festa Junina', cor: '#28356f' },
   { nome: 'Nuvens', cor: '#e2709b' },
+  ...NOVOS,
 ];
 
 const F = [
@@ -131,5 +122,7 @@ const F = [
     dicas: [[-9, 'Pisem juntos para acender o arco-íris.'], [16, 'Você enxerga o caminho do outro, e o outro enxerga o seu. Conversem!'], [22.6, 'Um segura, o outro voa.'], [38, 'Vocês conseguiram! Juntinhos no coração.']],
   },
 ];
-export const FASES = F.map((f, i) => ({ pla: [], mol: [], per: [], ...f, mundo: Math.floor(i / 3), n: i }));
+const ditas = new Set();
+NOVOS.forEach((M, w) => M.fases.forEach((nome, k) => F.push({ nome, ...constroi(w, k, M.usa, M.grav || 1, SEMENTES[w * 3 + k] || w * 31 + k * 7 + 5, ditas) })));
+export const FASES = F.map((f, i) => ({ pla: [], mol: [], per: [], ven: [], ...f, mundo: Math.floor(i / 3), n: i }));
 export const TOTAL = FASES.length;
