@@ -36,4 +36,4 @@ Páginas em `nosdois/` (perguntas em `nosdois/perguntas.js`) e salas em `server/
 
 Aventura 3D para dois, um celular para cada: https://bingo-da-gente.dexify.workers.dev/caju
 
-Páginas em `caju/`: `fases.js` (as 12 primeiras fases, feitas à mão), `mundos.js` e `trechos.js` (os 30 mundos mais difíceis, montados por trechos), `fisica.js` (movimento e regras), `cena.js`, `enfeites.js` e `bonecos.js` (3D), `som.js` e `jogo.js` (telas e conexão). As salas usam o mesmo servidor do Nós Dois, em `/par/CÓDIGO`. `three-0.188b.js` é o three.js (licença MIT) só com o que o jogo usa.
+Páginas em `caju/`: `fases.js` (as 12 primeiras fases, feitas à mão), `mundos.js` e `trechos.js` (os 30 mundos mais difíceis, montados por trechos), `trechos2.js` e `pecas2.js` (fases 36 a 102, com chefões, labirintos e perseguições), `frutas.js` (as 12 frutas), `minis.js` (os 12 mini games), `fisica.js` (movimento e regras), `cena.js`, `enfeites.js` e `bonecos.js` (3D), `som.js` e `jogo.js` (telas e conexão). As salas usam o mesmo servidor do Nós Dois, em `/par/CÓDIGO`. `three-0.188b.js` é o three.js (licença MIT) só com o que o jogo usa.

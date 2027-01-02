@@ -3,8 +3,9 @@ import * as T from './three-0.188b.js';
 import { CORES } from './bonecos.js';
 import { NOVOS } from './mundos.js';
 import { ENFEITES, VOA, bolona } from './enfeites.js';
+import { NOVAS, pecaSol, pecaPer, pecaMola, extrasNovos } from './pecas2.js';
 
-const IDCOR = { a: '#2f7df6', b: '#ffc928', c: '#35b86b', d: '#2f7df6', e: '#ffc928' };
+const IDCOR = { a: '#2f7df6', b: '#ffc928', c: '#35b86b', d: '#2f7df6', e: '#ffc928', m: '#ffc928', g: '#a45cff' };
 const TEMA = [
   { ceu: ['#4fb9e8', '#a9e3f2', '#fdf3cf'], nevoa: '#bfe9ee', topo: ['#8fce4b', '#83c343'], borda: '#6fb037', lado: ['#8a4a2c', '#b5633a'], agua: ['#3fb5cf', '#74d6dc'], sol: '#fff1cf', hemi: ['#dff4ff', '#9bbf6a'], f: 2.5 },
   { ceu: ['#ff8f6b', '#ffc48a', '#ffe9bd'], nevoa: '#ffd3a0', topo: ['#ffe3a6', '#fbd995'], borda: '#f0c67c', lado: ['#b9855c', '#dca877'], agua: ['#118f9f', '#3cc0bd'], sol: '#ffdcae', hemi: ['#ffe9cf', '#7fc4c0'], f: 2.5 },
@@ -12,12 +13,12 @@ const TEMA = [
   { ceu: ['#4d9bf0', '#a9d6ff', '#7fbcf7'], nevoa: '#b5dbff', topo: ['#fff7fa', '#ffe6ef'], borda: '#ffe3ee', lado: ['#f3bdd6', '#ffe9f2'], agua: null, sol: '#fff2e0', hemi: ['#ffffff', '#f6bfd6'], f: 2.3 },
 ];
 for (const M of NOVOS) TEMA.push({ sol: M.noite ? '#dfe6ff' : '#fff3dc', hemi: M.noite ? ['#c5d0ff', M.topo[0]] : ['#ffffff', M.topo[1]], f: M.noite ? 1.9 : 2.3, ...M, hz: M.escuro ? 1.15 : M.noite ? 2.2 : 1.75 });
-const V = (x, y, f) => new T.Vector3(x, y, -f);
-function sorte(a) { return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-function tinta(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; }
+export const V = (x, y, f) => new T.Vector3(x, y, -f);
+export function sorte(a) { return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+export function tinta(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; }
 
 // Junta tudo que não se mexe em uma malha só, com cor por vértice.
-class Massa {
+export class Massa {
   constructor(fatia = 0) { this.l = []; this.fatia = fatia; }
   add(g, cor, x = 0, y = 0, f = 0, o = {}) {
     g = g.index ? g.toNonIndexed() : g;
@@ -30,11 +31,11 @@ class Massa {
     if (this.fatia && this.l.length) { const q = {}; for (const g of this.l) (q[Math.floor(g.f / this.fatia)] ||= []).push(g); let m; for (const l of Object.values(q)) { const k = new Massa(); k.l = l; m = k.malha(mat, pai, sombra); if (!sombra) m.receiveShadow = false; } return m; } // em fatias, para só desenhar o que aparece
     if (!this.l.length) return null; const m = new T.Mesh(T.mergeGeometries(this.l), mat); m.castShadow = sombra; m.receiveShadow = true; pai.add(m); return m; }
 }
-const caixa = (w, h, d, r = 0.14) => new T.RoundedBoxGeometry(w, h, d, 2, Math.min(r, w / 2.1, h / 2.1, d / 2.1));
-const bola = (r, d = 2) => new T.IcosahedronGeometry(r, d);
+export const caixa = (w, h, d, r = 0.14) => new T.RoundedBoxGeometry(w, h, d, 2, Math.min(r, w / 2.1, h / 2.1, d / 2.1));
+export const bola = (r, d = 2) => new T.IcosahedronGeometry(r, d);
 // contorno de espuma, com cantos redondos
 function espuma(w, d) { const s = new T.Shape(), a = w / 2, b = d / 2, r = 0.6; s.moveTo(-a + r, -b); s.lineTo(a - r, -b); s.quadraticCurveTo(a, -b, a, -b + r); s.lineTo(a, b - r); s.quadraticCurveTo(a, b, a - r, b); s.lineTo(-a + r, b); s.quadraticCurveTo(-a, b, -a, b - r); s.lineTo(-a, -b + r); s.quadraticCurveTo(-a, -b, -a + r, -b); return new T.ShapeGeometry(s, 8).rotateX(-1.5708); }
-const coracao = (() => { const s = new T.Shape(); s.moveTo(0, -0.9); s.bezierCurveTo(-0.5, -0.45, -1, -0.05, -1, 0.4); s.bezierCurveTo(-1, 0.95, -0.3, 1.1, 0, 0.5); s.bezierCurveTo(0.3, 1.1, 1, 0.95, 1, 0.4); s.bezierCurveTo(1, -0.05, 0.5, -0.45, 0, -0.9); return s; })();
+export const coracao = (() => { const s = new T.Shape(); s.moveTo(0, -0.9); s.bezierCurveTo(-0.5, -0.45, -1, -0.05, -1, 0.4); s.bezierCurveTo(-1, 0.95, -0.3, 1.1, 0, 0.5); s.bezierCurveTo(0.3, 1.1, 1, 0.95, 1, 0.4); s.bezierCurveTo(1, -0.05, 0.5, -0.45, 0, -0.9); return s; })();
 
 export class Palco {
   constructor(canvas) {
@@ -76,7 +77,7 @@ export class Palco {
     lados.malha(geral, C); for (const t of topos) C.add(t);
     this.pecas(F, C, W);
     W > 3 ? this.novaPaisagem(Q, comp, M, luz, r, C) : this.paisagem(W, comp, M, luz, r, C); this.extras(F, C, Q); this.solto(Q, C);
-    if (!enfeite) this.chegada(F, C);
+    extrasNovos(this, F, C, Q); if (!enfeite && (!F.mini || F.corrida)) this.chegada(F, C);
     M.malha(geral, C); const L = luz.malha(new T.MeshBasicMaterial({ vertexColors: true }), C, false); if (L) L.receiveShadow = false;
     this.particulas(C);
     this.R.compile(C, this.cam);
@@ -102,6 +103,7 @@ export class Palco {
     const mt = new T.MeshStandardMaterial({ map: this.chaoTex(Q.topo, Q.chao), roughness: 0.95 }), gs = [];
     const livre = (x, f, y) => ![...F.pla, ...F.mol, ...F.per].some((p) => Math.hypot(p.x - x, p.f - f) < 1.2) && Math.hypot(F.meta[0] - x, F.meta[2] - f) > 1.7 && !F.ck.some((c) => Math.hypot(c[0] - x, c[2] - f) < 0.9) && !F.sol.some((s) => s.k !== 'chao' && Math.abs(s.x - x) < s.w / 2 + 0.3 && f > s.f - 0.3 && f < s.f + s.d + 0.3);
     for (const s of F.sol) if (s.k === 'chao') {
+      if (s.muro || s.mastro) { lados.add(caixa(s.w, s.h, s.d, 0.07), s.mastro ? Q.lado[1] : Q.lado[0], s.x, s.y - s.h / 2, s.f + s.d / 2); lados.add(caixa(s.w + 0.04, 0.16, s.d + 0.04, 0.06), Q.borda, s.x, s.y - 0.06, s.f + s.d / 2); if (s.mastro) for (let y = s.y - 0.6; y > s.y - s.h; y -= 0.8) lados.add(caixa(s.w + 0.08, 0.14, s.d + 0.08, 0.05), Q.cor || Q.borda, s.x, y, s.f + s.d / 2); continue; }
       const cx = s.x, cf = s.f + s.d / 2, alt = Math.min(s.h, 9);
       const g = caixa(s.w, 0.42, s.d, 0.16), p = g.attributes.position, uv = g.attributes.uv, n = g.attributes.normal;
       for (let i = 0; i < p.count; i++) { const a = p.getX(i) + cx, b = p.getY(i), c = p.getZ(i) - cf; n.getY(i) > 0.5 ? uv.setXY(i, a / 2, c / 2) : Math.abs(n.getX(i)) > 0.5 ? uv.setXY(i, c / 2, b / 2) : uv.setXY(i, a / 2, b / 2); }
@@ -120,7 +122,7 @@ export class Palco {
         if (this.agua && s.y - alt < -1.5) { const e = new T.Mesh(espuma(s.w + 0.7, s.d + 0.7), new T.MeshBasicMaterial({ color: W === 2 ? '#4a5aa8' : W > 3 ? Q.agua[1] : '#ffffff', transparent: true, opacity: 0.5 })); e.position.copy(V(cx, -1.54, cf)); this.cena.add(e); this.anim.push((t) => { const k = 1 + Math.sin(t * 1.7 + cx + cf) * 0.025; e.scale.set(k, 1, k); e.material.opacity = 0.42 + Math.sin(t * 1.7 + cf) * 0.12; }); }
       }
       // miudezas nas beiradas
-      for (let k = 0; k < s.w * s.d * 0.42; k++) { const lado = r() < 0.5 ? -1 : 1, x = cx + lado * (s.w / 2 - 0.3 - r() * 0.55), f = s.f + 0.35 + r() * (s.d - 0.7); if (!livre(x, f) || s.w < (W > 3 ? 4 : 2)) continue; W > 3 ? this.miudoNovo(Q, M, x, s.y, f, r) : this.miudo(W, M, x, s.y, f, r); }
+      if (!s.rua && !F.mini) for (let k = 0; k < s.w * s.d * 0.42; k++) { const lado = r() < 0.5 ? -1 : 1, x = cx + lado * (s.w / 2 - 0.3 - r() * 0.55), f = s.f + 0.35 + r() * (s.d - 0.7); if (!livre(x, f) || s.w < (W > 3 ? 4 : 2)) continue; W > 3 ? this.miudoNovo(Q, M, x, s.y, f, r) : this.miudo(W, M, x, s.y, f, r); }
     }
     const q = {}; for (const g of gs) (q[Math.floor(g.f / 16)] ||= []).push(g);
     for (const l of Object.values(q)) { const m = new T.Mesh(T.mergeGeometries(l), mt); m.receiveShadow = true; m.castShadow = true; topos.push(m); }
@@ -161,6 +163,8 @@ export class Palco {
         const r = new T.Mesh(new T.TorusGeometry(0.42, 0.05, 8, 30), new T.MeshBasicMaterial({ color: '#ffffff' })); r.rotation.x = 1.5708; r.position.y = 0.02; g.add(r);
         this.anim.push((t) => { b.material.emissiveIntensity = 0.45 + Math.sin(t * 3 + k) * 0.25; r.scale.setScalar(1 + Math.sin(t * 3 + k) * 0.12); }); return g;
       }
+      if (s.jeito === 'nada') return g;
+      if (NOVAS.has(s.k) || s.jeito === 'porta') { pecaSol(this, s, k, g, a, this.Q); return g; }
       if (s.k === 'cai') { const r = sorte(k); a.add(caixa(w, 0.36, d, 0.17), '#ffd0e0', 0, -0.18); for (let i = 0; i < 9; i++) a.add(bola(0.36 + r() * 0.16, 2), i % 2 ? '#ffe4ee' : '#ffc0d6', (r() - 0.5) * (w - 0.7), -0.4, (r() - 0.5) * (d - 0.7)); a.malha(this.geral, g); return g; }
       const cor = s.k === 'liga' ? (s.who != null ? CORES[s.who] : idc(s.need[0])) : ['#ff8a3c', '#ff6b57', '#e3412f', '#8fc4ff'][W] || this.Q.cor;
       if (s.k === 'pisca') { const b = new T.Mesh(caixa(w, 0.4, d, 0.14), std('#ffffff', { emissive: s.ini ? '#ff8a3c' : '#35c0e8', emissiveIntensity: 0.5, transparent: true, roughness: 0.3 })); b.material.color.set(s.ini ? '#ffc08a' : '#9fe6ff'); b.position.y = -0.2; b.castShadow = b.receiveShadow = true; g.add(b); const e = new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(w, 0.02, d)), new T.LineBasicMaterial({ color: s.ini ? '#ffb070' : '#9fe6ff' })); g.add(e); this.anim.push((t) => { const q = m.sol[k], falta = (q.parte - q.fase) * q.per; b.visible = !q.fora; b.material.opacity = falta < 0.75 && Math.sin(t * 26) > 0 ? 0.4 : 1; b.scale.setScalar(Math.min(1, 0.6 + q.fase * q.per * 3)); }); return g; }
@@ -174,7 +178,7 @@ export class Palco {
         if (jang) { a.add(caixa(w, 0.24, 0.16, 0.07), cor, 0, -0.12, d / 2 - 0.08); a.add(caixa(w, 0.24, 0.16, 0.07), cor, 0, -0.12, -d / 2 + 0.08); }
       }
       a.malha(this.geral, g);
-      if (s.k === 'liga' && s.jeito !== 'sobe') { // contorno de onde a peça vai ficar
+      if (s.k === 'liga' && s.jeito !== 'sobe' && s.jeito !== 'porta') { // contorno de onde a peça vai ficar
         const e = new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(w, 0.02, d)), new T.LineBasicMaterial({ color: cor, transparent: true })); const on = s.on; e.position.copy(V(s.x + on[0], s.y + on[1], s.f + d / 2 + on[2])); C.add(e);
         const p = new T.Mesh(new T.PlaneGeometry(w, d), new T.MeshBasicMaterial({ color: cor, transparent: true, depthWrite: false })); p.rotation.x = -1.5708; p.position.copy(e.position); C.add(p);
         this.anim.push((t) => { const u = 1 - m.sol[k].t; e.material.opacity = u * 0.9; p.material.opacity = u * (0.16 + Math.sin(t * 2.5) * 0.06); e.visible = p.visible = u > 0.03; });
@@ -186,18 +190,20 @@ export class Palco {
       const b = new T.Mesh(new T.CylinderGeometry(0.78, 0.84, 0.1, 36), std('#fff6e4')); b.position.y = 0.05; b.receiveShadow = true;
       const q = new T.Mesh(new T.CylinderGeometry(0.58, 0.62, 0.2, 36), std(c, { emissive: c, emissiveIntensity: 0.15, roughness: 0.35 })); q.position.y = 0.17; q.castShadow = q.receiveShadow = true;
       const o = new T.Mesh(p.trava ? new T.ShapeGeometry(coracao) : new T.TorusGeometry(0.3, 0.05, 8, 28), new T.MeshBasicMaterial({ color: '#fff' })); o.rotation.x = -1.5708; o.position.y = 0.11; if (p.trava) o.scale.setScalar(0.28); q.add(o);
-      g.add(b, q); return q;
+      g.add(b, q); q.pai = g; return q;
     });
-    this.ml = F.mol.map((p) => {
+    this.ml = F.mol.map((p, k) => {
+      if (p.vf) return pecaMola(this, p, k, C);
       const g = new T.Group(); g.position.copy(V(p.x, p.y, p.f)); C.add(g); const c = p.need ? idc(p.need) : '#ff5f8f', a = new Massa();
       a.add(new T.CylinderGeometry(0.66, 0.74, 0.2, 30), '#fff6e4', 0, 0.1); const q = new T.Group(), e = new Massa(); e.add(new T.SphereGeometry(0.72, 28, 12, 0, 6.284, 0, 1.5708), c, 0, 0, 0, { s: [1, 0.34, 1] }); for (let i = 0; i < 6; i++) e.add(new T.SphereGeometry(0.11, 10, 8), '#ffffff', Math.sin(i * 1.047) * 0.42, 0.18, Math.cos(i * 1.047) * 0.42, { s: [1, 0.5, 1] });
       e.malha(this.geral, q); q.position.y = 0.2; a.malha(this.geral, g); g.add(q); return q;
     });
     this.pr = F.per.map((p) => {
       const g = new T.Group(); C.add(g); const a = new Massa();
+      if (pecaPer(this, p, g, a, this.Q)) return g;
       if (p.k === 'giro') {
         g.position.copy(V(p.x, p.y, p.f)); a.add(new T.CylinderGeometry(0.16, 0.2, 1.5, 14), '#fff6e4', 0, 0.75); a.add(bola(0.24, 2), '#ffc928', 0, 1.55); a.malha(this.geral, g);
-        const b = new T.Group(), v = new Massa(), n = Math.round((p.r * 2) / 0.36); for (let i = 0; i < n; i++) { const c = ['#e3412f', '#fff6e4', '#2f7df6', '#ffc928'][i % 4]; v.add(new T.CylinderGeometry(0.13, 0.13, (p.r * 2) / n + 0.01, 12), c, 0, 0.38, -p.r + ((i + 0.5) * p.r * 2) / n, { rx: 1.5708 }); } for (const s of [-1, 1]) v.add(bola(0.2, 2), '#e3412f', 0, 0.38, s * p.r); v.malha(this.geral, b); g.add(b); return b;
+        const b = new T.Group(), v = new Massa(), n = Math.round((p.r * 2) / 0.36); for (let i = 0; i < n; i++) { const c = ['#e3412f', '#fff6e4', '#2f7df6', '#ffc928'][i % 4]; v.add(new T.CylinderGeometry(0.13, 0.13, (p.r * 2) / n + 0.01, 12), c, 0, 0.38, -p.r + ((i + 0.5) * p.r * 2) / n, { rx: 1.5708 }); } for (const s of [-1, 1]) v.add(bola(0.2, 2), '#e3412f', 0, 0.38, s * p.r); v.malha(this.geral, b); g.add(b); b.pai = g; return b;
       }
       if (p.k === 'pend' || W > 3) {
         const l = new Massa(), q = new T.Group(); bolona(this.Q.bola, p.r * 1.12, a, l, this.Q.cor); a.malha(this.geral, q); l.malha(new T.MeshBasicMaterial({ vertexColors: true }), q, false); q.position.y = p.r; g.add(q); g.bola = q;
@@ -239,7 +245,7 @@ export class Palco {
   paisagem(W, comp, M, luz, r, C) {
     const ilha = (x, f, R, y = -1.1) => { if (W === 3) return; M.add(new T.CylinderGeometry(R, R * 0.8, 1.4, 18), TEMA[W].lado[1], x, y - 0.55, f); M.add(new T.SphereGeometry(R * 1.04, 20, 8, 0, 6.3, 0, 1.57), TEMA[W].topo[1], x, y + 0.1, f, { s: [1, 0.28, 1] }); };
     for (let f = -6, i = 0; f < comp + 16; f += 3.6, i++) for (const s of [-1, 1]) {
-      const x = s * (5.6 + r() * 1.2), g = f + r() * 2, k = r();
+      const x = s * (5.6 + (this.m.fase.larga || 0) + r() * 1.2), g = f + r() * 2, k = r();
       if (W === 0) { ilha(x, g, 1.2 + r() * 0.5); k < 0.72 ? this.arvore(M, x, -0.7, g, r) : this.moita(M, x, -0.75, g, r); if (r() < 0.6) { ilha(s * (10 + r() * 3), g + 1, 2); this.arvore(M, s * (10 + r() * 3), -0.7, g + 1, r); } }
       else if (W === 1) { if (k < 0.6) { ilha(x, g, 1.1 + r() * 0.5); this.coqueiro(M, x, -0.75, g, r, s); } else if (k < 0.8) { ilha(x, g, 1.4); this.guardasol(M, x, -0.75, g, r); } else this.barco(C, s * (7 + r() * 3), g, r); if (r() < 0.4) { ilha(s * 11.5, g, 2); this.coqueiro(M, s * 11.5, -0.7, g, r, s); } }
       else if (W === 2) { if (i % 2) this.balao(C, s * (5.8 + r() * 4), 1 + r() * 4, g, r); else { ilha(x, g, 1.2); k < 0.5 ? this.barraca(M, x, -0.8, g, r) : this.arvore(M, x, -0.8, g, r, 1); } }
@@ -277,7 +283,7 @@ export class Palco {
     for (let f = -6; f < comp + 16; f += 4) for (const s of [-1, 1]) {
       const g = f + r() * 1.8, perto = Q.enf[r() < 0.62 ? 0 : 1], y0 = this.alto(g) * 0.75;
       const poe = (tipo, x, k) => { const voa = VOA.has(tipo), y = y0 + (voa ? -0.6 + r() * 2.6 : -1.1); if (!voa) { M.add(new T.CylinderGeometry(k, k * 0.72, 1.4 + y0, 16), Q.lado[1], x, y - 0.6 - y0 / 2, g); M.add(new T.SphereGeometry(k * 1.04, 18, 7, 0, 6.3, 0, 1.57), Q.topo[1], x, y + 0.05, g, { s: [1, 0.22, 1] }); } ENFEITES[tipo](M, luz, x, y + 0.2, g, r, Q); };
-      poe(perto, s * (5.9 + r() * 1.1), 1.3 + r() * 0.4); if (r() < 0.45) poe(Q.enf[0], s * (10.5 + r() * 2.5), 1.8);
+      const la = this.m.fase.larga || 0; poe(perto, s * (5.9 + la + r() * 1.1), 1.3 + r() * 0.4); if (r() < 0.45) poe(Q.enf[0], s * (10.5 + la + r() * 2.5), 1.8);
     }
     if (Q.estrelas || Q.noite) { const n = Q.estrelas ? 150 : 60, L = new Massa(); for (let i = 0; i < n; i++) { const a = r() * 6.28, e = (Q.estrelas ? -0.9 : 0.05) + r() * 1.8; L.add(new T.IcosahedronGeometry(0.1 + r() * 0.17, 0), ['#fff6d8', '#cfe2ff', '#ffe0ef'][i % 3], Math.sin(a) * Math.cos(e) * 60, Math.sin(e) * 52, Math.cos(a) * Math.cos(e) * 60); } const m = L.malha(new T.MeshBasicMaterial({ vertexColors: true, fog: false }), C, false); m.receiveShadow = false; this.anim.push(() => m.position.copy(this.cam.position)); }
     if (Q.raio) { const b = this.solz.intensity; let q = 3; this.anim.push((t, dt) => { q -= dt; if (q < 0) q = 4 + Math.random() * 5; this.solz.intensity = b + (q < 0.12 || (q > 0.2 && q < 0.27) ? 3.5 : 0); }); }
@@ -297,7 +303,7 @@ export class Palco {
       if (s.est) { const t = mt.map; t.wrapS = t.wrapT = T.RepeatWrapping; const k = s.d / 1.2; t.repeat.set(Math.round(w / 1.2), k); this.anim.push((a) => { t.offset.y = ((a * -s.est[1]) / 1.2) % 1; }); }
     }
     this.m.ven.forEach((v) => {
-      const s = Math.sign(v.fx), mt = new T.MeshBasicMaterial({ color: Q.noite ? '#dfe8ff' : '#ffffff', transparent: true, opacity: 0, depthWrite: false }), l = [], n = Math.round(v.d * 1.5), y = this.alto(v.f + v.d / 2);
+      if (v.fy) return; const s = Math.sign(v.fx), mt = new T.MeshBasicMaterial({ color: Q.noite ? '#dfe8ff' : '#ffffff', transparent: true, opacity: 0, depthWrite: false }), l = [], n = Math.round(v.d * 1.5), y = this.alto(v.f + v.d / 2);
       for (let i = 0; i < n; i++) { const m = new T.Mesh(new T.PlaneGeometry(1.3, 0.05), mt); m.rotation.x = -0.9; m.position.z = -(v.f + ((i + 0.5) * v.d) / n); m.fa = (i * 0.37) % 1; m.y0 = y + 0.25 + ((i * 7) % 5) * 0.28; C.add(m); l.push(m); }
       let o = 0; this.anim.push((t, dt) => { o += ((v.on ? 0.8 : 0) - o) * Math.min(1, dt * 7); mt.opacity = o; for (const m of l) { const u = (t * 1.1 + m.fa) % 1; m.position.x = s * (u * 9 - 4.5); m.position.y = m.y0 + Math.sin(u * 7) * 0.12; m.visible = o > 0.02; } });
     });
@@ -324,10 +330,10 @@ export class Palco {
     const m = this.m, t = (this.t += dt);
     for (const a of this.anim) a(t, dt);
     if (this.agua) { this.agua.material.uniforms.t.value = t; this.agua.position.z = -foco.f - 10; }
-    this.gs.forEach((g, k) => { if (!g) return; const s = m.sol[k]; g.position.set((s.x0 + s.x1) / 2, s.y1, -(s.f0 + s.f1) / 2); if (s.k === 'cai') { const alvo = s.fora ? 0 : 1; g.sc = (g.sc ?? 1) + (alvo - (g.sc ?? 1)) * Math.min(1, dt * 12); g.scale.setScalar(Math.max(0.001, g.sc)); if (s.q > 0 && !s.fora) { g.position.x += Math.sin(t * 50) * 0.04; g.position.y -= s.q * 0.1; } } else if (s.k === 'liga') g.visible = s.jeito === 'sobe' || s.t > 0.01; });
-    this.pl.forEach((q, k) => { const on = m.pla[k].on; q.position.y += ((on ? 0.07 : 0.17) - q.position.y) * Math.min(1, dt * 18); q.material.emissiveIntensity += ((on ? 0.75 : 0.12 + Math.sin(t * 3) * 0.08) - q.material.emissiveIntensity) * Math.min(1, dt * 10); });
-    this.ml.forEach((q, k) => { const o = m.mol[k]; q.cheia = (q.cheia ?? 0) + ((o.on ? 1 : 0.18) - (q.cheia ?? 0)) * Math.min(1, dt * 9); q.scale.set(1, q.cheia * (1 + Math.sin(o.t * 14) * o.t * 0.9), 1); });
-    this.pr.forEach((g, k) => { const p = m.per[k]; if (p.k === 'giro') g.rotation.y = Math.PI - p.a; else if (g.bola) {
+    this.gs.forEach((g, k) => { if (!g) return; const s = m.sol[k]; g.position.set((s.x0 + s.x1) / 2, s.y1, -(s.f0 + s.f1) / 2); if (s.k === 'cai') { const alvo = s.fora ? 0 : 1; g.sc = (g.sc ?? 1) + (alvo - (g.sc ?? 1)) * Math.min(1, dt * 12); g.scale.setScalar(Math.max(0.001, g.sc)); if (s.q > 0 && !s.fora) { g.position.x += Math.sin(t * 50) * 0.04; g.position.y -= s.q * 0.1; } } else if (g.passo) g.passo(s, t, dt); else if (s.k === 'liga') g.visible = s.jeito === 'sobe' || s.t > 0.01; });
+    this.pl.forEach((q, k) => { const on = m.pla[k].on; q.pai.visible = m.pla[k].vale !== false; q.position.y += ((on ? 0.07 : 0.17) - q.position.y) * Math.min(1, dt * 18); q.material.emissiveIntensity += ((on ? 0.75 : 0.12 + Math.sin(t * 3) * 0.08) - q.material.emissiveIntensity) * Math.min(1, dt * 10); });
+    this.ml.forEach((q, k) => { const o = m.mol[k]; if (q.passo) return q.passo(o, t, dt); q.cheia = (q.cheia ?? 0) + ((o.on ? 1 : 0.18) - (q.cheia ?? 0)) * Math.min(1, dt * 9); q.scale.set(1, q.cheia * (1 + Math.sin(o.t * 14) * o.t * 0.9), 1); });
+    this.pr.forEach((g, k) => { const p = m.per[k]; (g.pai || g).visible = p.vale !== false; if (g.passo) g.passo(p, t, dt); else if (p.k === 'giro') g.rotation.y = Math.PI - p.a; else if (g.bola) {
         g.position.set(p.px, p.y, -p.pf);
         if (g.corda) { const mx = (p.x + p.x2) / 2 - p.px, amp = Math.abs(p.x2 - p.x) / 2, e = (mx / amp) ** 2 * 0.3; g.bola.position.y = p.r + e; g.bola.rotation.z = mx * 0.25; g.corda.position.y = p.r + e; const h = 6 - p.r - e; g.corda.visible = p.pf > this.cf + 0.4; g.corda.scale.y = Math.hypot(mx, h); g.corda.rotation.z = -Math.atan2(mx, h); }
         else { g.bola.rotation.x = p.k === 'tiro' ? p.pf * -2.4 : 0; if (p.k === 'rola') g.bola.rotation.z = -p.px * 2.4; if (p.k === 'tiro') g.scale.setScalar(Math.min(1, p.u * 14, (1 - p.u) * 14) + 0.001); }
@@ -338,9 +344,11 @@ export class Palco {
     if (this.lamp) this.lamp.forEach((l, i) => { const p = m.p[i]; l.position.set(p.x, p.y + 1.9, -p.f); });
     // câmera
     const k = this.corta ? 1 : 1 - Math.exp(-dt * 4.5); this.corta = false;
-    this.cx += (foco.x * 0.62 - this.cx) * k; this.cy += (foco.y - this.cy) * k * 0.8; this.cf += (foco.f - this.cf) * k; if (k === 1) this.cy = foco.y;
+    this.cx += (foco.x * (vis?.lado ?? 0.62) - this.cx) * k; this.cy += (foco.y - this.cy) * k * 0.8; this.cf += (foco.f - this.cf) * k; if (k === 1) this.cy = foco.y;
+    const ci = (this.cima = (this.cima ?? 0) + ((vis?.cima ?? 0) - (this.cima ?? 0)) * (vis?.corta ? 1 : Math.min(1, dt * 3)));
     const z = (this.zoom += ((vis?.zoom ?? 1) - this.zoom) * (vis?.corta ? 1 : Math.min(1, dt * 3))), sb = vis?.sobe ?? 0;
-    this.cam.position.set(this.cx, this.cy + 9.2 * z + sb, -(this.cf - 9.6 * z)); this.olho.set(this.cx, this.cy + 0.4 + sb, -(this.cf + 1.7 * z)); this.cam.lookAt(this.olho);
+    this.cam.position.set(this.cx, this.cy + (9.2 + 3.4 * ci) * z + sb, -(this.cf - (9.6 - 5.6 * ci) * z)); this.olho.set(this.cx, this.cy + 0.4 + sb, -(this.cf + 1.7 * z)); this.cam.lookAt(this.olho);
+    if (this.treme > 0) { this.treme -= dt; this.cam.position.x += Math.sin(t * 70) * this.treme * 0.25; this.cam.position.y += Math.cos(t * 83) * this.treme * 0.2; }
     this.solz.position.set(this.cx - 7, this.cy + 15, -(this.cf - 5)); this.solz.target.position.set(this.cx, this.cy, -(this.cf + 2)); this.ceu.position.copy(this.cam.position);
     this.R.render(this.cena, this.cam);
   }

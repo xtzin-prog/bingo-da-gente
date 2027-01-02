@@ -1,5 +1,7 @@
 // Caju e Pitanga, feitos de formas simples. O modelo olha para +z.
 import * as T from './three-0.188b.js';
+import { FRUTAS, corpoDe } from './frutas.js';
+export { FRUTAS };
 
 export const CORES = ['#ff9416', '#e3213d'];
 const mat = (c, o = {}) => new T.MeshStandardMaterial({ color: c, roughness: 0.55, ...o });
@@ -23,8 +25,8 @@ export const CHAPEUS = [
   { nome: 'Arco-íris', custo: 300 },
 ];
 
-function chapeu(n, quem) {
-  const g = new T.Group(), topo = quem ? 0.8 : 0.86;
+function chapeu(n, topo) {
+  const g = new T.Group();
   if (n === 1) {
     const p = mat('#e9bd5f', { roughness: 0.9 });
     malha(new T.CylinderGeometry(0.38, 0.42, 0.04, 24), p, 0, topo - 0.03, 0, g);
@@ -66,12 +68,14 @@ function chapeu(n, quem) {
 }
 
 export class Boneco {
-  constructor(quem) {
-    this.quem = quem; this.g = new T.Group(); this.corpo = new T.Group(); this.g.add(this.corpo);
-    this.t = Math.random() * 9; this.esm = 1; this.vesm = 0; this.incl = 0; this.abr = 0;
-    const C = this.corpo;
+  constructor(quem) { this.quem = quem; this.g = new T.Group(); this.t = Math.random() * 9; this.esm = 1; this.vesm = 0; this.incl = 0; this.abr = 0; this.fr = -1; this.chap = 0; this.fruta(quem); }
+  // troca a fruta; a cor do tênis e do lenço continua dizendo se é o laranja ou o vermelho
+  fruta(n) {
+    if (n === this.fr || !FRUTAS[n]) return; this.fr = n; this.g.traverse((o) => { if (o.geometry && o.geometry !== bola) o.geometry.dispose(); }); this.g.clear(); this.corpo = new T.Group(); this.g.add(this.corpo);
+    const C = this.corpo, quem = n, Fr = FRUTAS[n], lenco = n !== this.quem;
     let geo;
-    if (quem === 0) {
+    if (n > 1) { const r = corpoDe(n, C); geo = r.geo; this.topete = r.topo; }
+    else if (quem === 0) {
       const pts = [[0, 0.13], [0.16, 0.13], [0.3, 0.2], [0.355, 0.33], [0.345, 0.47], [0.3, 0.62], [0.25, 0.74], [0.17, 0.82], [0, 0.85]].map(([x, y]) => new T.Vector2(x, y));
       geo = new T.LatheGeometry(new T.CatmullRomCurve3(pts.map((p) => new T.Vector3(p.x, p.y, 0))).getPoints(28).map((p) => new T.Vector2(Math.max(0, p.x), p.y)), 30);
       pinta(geo, ['#ffc52e', '#ff9416', '#f5662a'], 0.13, 0.85);
@@ -88,23 +92,24 @@ export class Boneco {
       for (let i = 0; i < 4; i++) { const a = i * 1.571 + 0.78, f = esf(mat('#4f9a2e'), 0.07, 0.02, 0.17, Math.sin(a) * 0.13, 0.025, Math.cos(a) * 0.13, top); f.rotation.set(0.25, a, 0, 'YXZ'); }
       malha(new T.CylinderGeometry(0.02, 0.03, 0.14, 8), mat('#5d7a2c'), 0, 0.08, 0, top);
     }
-    malha(geo, new T.MeshStandardMaterial({ vertexColors: true, roughness: quem ? 0.28 : 0.42 }), 0, 0, 0, C);
+    if (geo) malha(geo, new T.MeshStandardMaterial({ vertexColors: true, roughness: Fr.brilho ?? 0.42 }), 0, 0, 0, C);
+    if (lenco) { const c = mat(CORES[this.quem]), l = malha(new T.TorusGeometry(Fr.r - 0.02, 0.036, 8, 28), c, 0, 0.34, 0, C); l.rotation.x = 1.5708; for (const s of [-1, 1]) { const o = malha(new T.ConeGeometry(0.07, 0.17, 4), c, s * 0.06, 0.26, Fr.r + 0.015, C); o.rotation.z = 3.1416 + s * 0.45; } }
     // rosto
-    const preto = mat('#23120f', { roughness: 0.12 }), branco = new T.MeshBasicMaterial({ color: '#fff' }), z = quem ? 0.335 : 0.3;
+    const preto = mat('#23120f', { roughness: 0.12 }), branco = new T.MeshBasicMaterial({ color: '#fff' }), z = Fr.z;
     this.olhos = [-1, 1].map((s) => { const o = new T.Group(); o.position.set(s * 0.125, 0.56, z); o.rotation.y = s * 0.33; C.add(o); esf(preto, 0.058, 0.078, 0.03, 0, 0, 0, o); esf(branco, 0.02, 0.024, 0.012, 0.018, 0.03, 0.026, o); esf(branco, 0.01, 0.012, 0.008, -0.018, -0.022, 0.026, o);
-      if (quem) for (const k of [0, 1]) { const c = malha(new T.CapsuleGeometry(0.008, 0.045, 3, 6), preto, s * (0.045 + k * 0.018), 0.07 - k * 0.028, 0.01, o); c.rotation.z = -s * (0.7 + k * 0.45); }
+      if (n === 1 || (n > 1 && this.quem)) for (const k of [0, 1]) { const c = malha(new T.CapsuleGeometry(0.008, 0.045, 3, 6), preto, s * (0.045 + k * 0.018), 0.07 - k * 0.028, 0.01, o); c.rotation.z = -s * (0.7 + k * 0.45); }
       return o; });
-    for (const s of [-1, 1]) esf(mat(quem ? '#ff8b8b' : '#ff6f52', { roughness: 0.9 }), 0.055, 0.034, 0.02, s * 0.215, 0.465, z - 0.055, C).rotation.y = s * 0.65;
+    for (const s of [-1, 1]) esf(mat(Fr.bochecha, { roughness: 0.9 }), 0.055, 0.034, 0.02, s * 0.215, 0.465, z - 0.055, C).rotation.y = s * 0.65;
     this.boca = malha(new T.TorusGeometry(0.045, 0.013, 6, 14, 3.14), preto, 0, 0.48, z + 0.035, C); this.boca.rotation.z = 3.14;
     this.riso = esf(mat('#7c1626'), 0.05, 0.05, 0.02, 0, 0.465, z + 0.03, C); this.riso.visible = false;
     // braços e pernas
-    const pele = mat(quem ? '#cf1b39' : '#ff9a1f'), sap = mat(quem ? '#ffd23e' : '#2f7df6');
+    const pele = mat(Fr.pele), sap = mat(lenco ? CORES[this.quem] : quem ? '#ffd23e' : '#2f7df6');
     const br = new T.CapsuleGeometry(0.05, 0.14, 4, 10), pe = new T.CapsuleGeometry(0.048, 0.08, 4, 8);
     this.bracos = [-1, 1].map((s) => { const a = new T.Group(); a.position.set(s * 0.32, 0.46, 0); C.add(a); malha(br, pele, 0, -0.1, 0, a); esf(pele, 0.068, 0.068, 0.068, 0, -0.2, 0, a); return a; });
     this.pernas = [-1, 1].map((s) => { const a = new T.Group(); a.position.set(s * 0.13, 0.2, 0); this.g.add(a); malha(pe, pele, 0, -0.07, 0, a); esf(sap, 0.085, 0.06, 0.125, 0, -0.14, 0.035, a); return a; });
-    this.chap = -1; this.veste(0);
+    const c = this.chap; this.chap = -1; this.veste(c);
   }
-  veste(n) { if (n === this.chap) return; this.chap = n; this.g2?.removeFromParent(); this.g2 = chapeu(n, this.quem); this.corpo.add(this.g2); this.topete.visible = ![1, 4, 5, 7, 8, 10].includes(n); }
+  veste(n) { if (n === this.chap) return; this.chap = n; this.g2?.removeFromParent(); this.g2 = chapeu(n, FRUTAS[this.fr].topo); this.corpo.add(this.g2); this.topete.visible = ![1, 4, 5, 7, 8, 10].includes(n); }
   amassa(v) { this.vesm = v; }
   // e: { anda, ar, vy, ang, danca, abraco, dorme }
   anima(dt, e) {

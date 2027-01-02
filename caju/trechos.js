@@ -12,17 +12,18 @@ export const placa = (id, x, f, y = 0, o = {}) => ({ id, x, f, y, ...o });
 export const mola = (x, f, y, v, need) => ({ x, f, y, v, need });
 export const rola = (x, f, x2, f2, y, per, ini = 0, r = 0.42) => ({ k: 'rola', x, f, x2, f2, y, per, ini, r });
 export const giro = (x, f, y, r, vel, ini = 0) => ({ k: 'giro', x, f, y, r, vel, ini });
-const pend = (x, f, x2, y, per, ini) => ({ k: 'pend', x, f, x2, f2: f, y, per, ini, r: 0.45 });
-const tiro = (x, f, f2, y, per, ini) => ({ k: 'tiro', x, f, x2: x, f2, y, per, ini, r: 0.4 });
+export const pend = (x, f, x2, y, per, ini) => ({ k: 'pend', x, f, x2, f2: f, y, per, ini, r: 0.45 });
+export const tiro = (x, f, f2, y, per, ini) => ({ k: 'tiro', x, f, x2: x, f2, y, per, ini, r: 0.4 });
 
 export function sorte(a) { return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-const lig = (k) => (m) => m.sol[k].t >= 1, des = (k) => (m) => m.sol[k].t <= 0;
+export const lig = (k) => (m) => m.sol[k].t >= 1;
+const des = (k) => (m) => m.sol[k].t <= 0;
 const de = (v) => (m, me, ot) => ot.f > v && ot.ch, parado = (x, f) => (m, me, ot) => Math.hypot(ot.x - x, ot.f - f) < 0.14 && ot.ch, cabeca = (m, me) => me.nacabeca;
 const cx = (k) => (m) => (m.sol[k].x0 + m.sol[k].x1) / 2, cf = (k) => (m) => (m.sol[k].f0 + m.sol[k].f1) / 2;
 
 // vão quase fechado faz tropeçar: ou dá para andar por cima, ou precisa pular
 const folga = (v) => (v > 0.55 && v < 0.75 ? 0.75 : v);
-class Obra {
+export class Obra {
   constructor(d, r, grav) { Object.assign(this, { d, r, grav, f: -3, y: 0, n: 0, sol: [], pla: [], mol: [], per: [], ven: [], ck: [], b: [], dicas: [], R: [[], []] }); this.G = grav < 1 ? 1.45 : 1; this.tam = 1.95 - 0.5 * d; this.vao = (0.8 + 0.85 * d) * this.G; }
   s(p) { this.sol.push(p); return this.sol.length - 1; }
   p(...a) { this.pla.push(placa(...a)); }
@@ -52,7 +53,7 @@ export const T = {
     c.a(b, [0, f0 - 1], [0, f0 + 0.4, lig(k)], [0, c.ini + 0.8], [2.2, c.ini + 2.6], [2.2, c.ini + 2.6, de(c.ini + 0.2)]);
   },
   pezinho(c) {
-    const [a, b] = c.quem(), id = c.id('b'), f0 = c.f, W = c.grav < 1 ? 3 : 2, y = c.y;
+    const [a, b] = c.quem(), id = c.id('b'), f0 = c.f, W = c.grav < 0.65 ? 3 : 2, y = c.y;
     const k = c.s(sobe(id, -2.3, f0 - 1.5, 1.8, 1.5, y - 0.02, W - 0.98)); c.y += W; c.ilha(5); c.p(id, 2, f0 + 2.3, c.y, { trava: true }); c.b.push([-1.2, c.y + 1.75, f0 + 3.4]);
     c.a(a, [1, f0 - 0.45], [1, f0 - 0.45, de(f0 + 1.8)], [-2.3, f0 - 2.3], [-2.3, f0 - 0.8, lig(k)], [-2.3, f0 + 1]);
     c.a(b, [1, f0 - 2.1], [1, f0 - 0.45, parado(1, f0 - 0.45), 'J'], [1, f0 + 1, cabeca, 'J'], [2, f0 + 2.3]);
@@ -148,7 +149,7 @@ export const T = {
 };
 const DUPLA = ['segura', 'pezinho', 'cores', 'elevador', 'olhos', 'juntos', 'quadrilha', 'pulapula', 'corrida', 'escada', 'balsa', 'avesso'], SOLO = ['saltos', 'jangadas', 'some', 'pisca', 'esteira', 'vento', 'gelo', 'roda', 'bolas', 'pendulos'];
 // onde cada trecho põe peça na ilha de antes: lado e distância da beirada
-const PERTO = { segura: [1, 1.3], elevador: [1, 1.4], pulapula: [1, 3.3], corrida: [1, 1.3], balsa: [-1, 1.6], avesso: [-1, 1.5], pezinho: [-1, 1.5] };
+export const PERTO = { segura: [1, 1.3], elevador: [1, 1.4], pulapula: [1, 3.3], corrida: [1, 1.3], balsa: [-1, 1.6], avesso: [-1, 1.5], pezinho: [-1, 1.5] };
 const SOBE = ['pezinho', 'elevador', 'pulapula', 'escada'];
 export const DICA = {
   segura: 'Um segura a ponte, o outro passa pelo pêndulo.', pezinho: 'Parede alta: suba na cabeça do outro e pule!', jangadas: 'Espere ficar perto e pule sem medo.', olhos: 'Tem caminho que só um de vocês enxerga. Conversem!', juntos: 'Os dois botões ao mesmo tempo!', quadrilha: 'Um abre o caminho do outro, sem pressa.', some: 'O chão some rapidinho. Não parem!', pisca: 'O chão pisca! Pule assim que o próximo acender.', esteira: 'A esteira puxa para trás. Corra e pule as bolas!', vento: 'O vento empurra para o lado. Segure firme no meio!', gelo: 'O gelo escorrega. Freie antes da beirada!', roda: 'As plataformas giram. Espere chegar perto.', corrida: 'O botão dura pouco. Pisem e corram!', bolas: 'Lá vêm as bolas! Pule ou desvie.', pendulos: 'Espere o pêndulo passar e corra.', balsa: 'Um segura o botão, o outro viaja.', avesso: 'Uma ponte aparece com o botão, a outra só sem ele.', escada: 'Cada um sobe pela sua cor.', elevador: 'Um segura o elevador para o outro subir.', pulapula: 'O pula-pula só enche com alguém no botão.',

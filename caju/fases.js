@@ -1,5 +1,6 @@
 // As 12 primeiras fases, feitas à mão, e as 90 dos mundos novos, montadas por trechos.js. Cada peça: centro em x, começo em f (para a frente), largura, comprimento e altura do topo.
 import { chao, cor, ponte, sobe, balsa, vai, cai, so, placa, mola, rola, giro, constroi } from './trechos.js';
+import { constroi2 } from './trechos2.js';
 import { NOVOS, SEMENTES } from './mundos.js';
 
 export const MUNDOS = [
@@ -123,6 +124,6 @@ const F = [
   },
 ];
 const ditas = new Set();
-NOVOS.forEach((M, w) => M.fases.forEach((nome, k) => F.push({ nome, ...constroi(w, k, M.usa, M.grav || 1, SEMENTES[w * 3 + k] || w * 31 + k * 7 + 5, ditas) })));
+NOVOS.forEach((M, w) => M.fases.forEach((nome, k) => { const q = w * 3 + k, sem = SEMENTES[q] || w * 31 + k * 7 + 5; F.push({ nome, ...(q < 23 ? constroi(w, k, M.usa, M.grav || 1, sem, ditas) : constroi2(q + 12, M.grav || 1, sem, ditas)) }); }));
 export const FASES = F.map((f, i) => ({ pla: [], mol: [], per: [], ven: [], ...f, mundo: Math.floor(i / 3), n: i }));
 export const TOTAL = FASES.length;
