@@ -148,7 +148,7 @@ function comeca() {
     jogo = { n, eu: q, m, F, pronto: true, ac: 0, env: 0, t: 0, dica: -1, junto: 0, abraco: 0, amores: 0, vistoAmor: null, r: { x: m.p[1 - q].x, y: 0, f: 0, b: -1, ang: 0, fl: 1, t: 0 }, ult: 0, chap: 0 };
     palco.monta(m, q); poe(); palco.corta = true; bon[q].veste(meuChapeu()); bon[1 - q].veste(0); { const w = F.mundo, M = MUNDOS[w]; w < 4 ? musica(w) : musica(M.mus, ((w * 5) % 7) - 3, 1 + ((w * 3) % 5) * 0.02); } mem.set('ult', F.n);
     document.querySelectorAll('.nome').forEach((e, i) => { e.textContent = nomeDe(i); });
-    $('fnome').textContent = `${F.n + 1}. ${F.nome}`; $('brigs').innerHTML = bgs(0); $('hud').hidden = false; ent.x = ent.f = 0; solta();
+    $('fnome').textContent = `${F.n + 1}. ${F.nome}`; $('brigs').innerHTML = bgs(0); $('hud').hidden = false; $('recado').classList.remove('on'); $('dica').classList.remove('on'); ent.x = ent.f = 0; solta();
     requestAnimationFrame(() => requestAnimationFrame(() => $('cortina').classList.remove('on')));
     if (S.did[1 - S.me]) termina();
   }, 400);
@@ -235,8 +235,11 @@ function laco(ag) {
   while (jogo.ac >= PASSO) { jogo.ac -= PASSO; m.pecas(PASSO, t - jogo.ac); segue(PASSO); m.passo(i, PASSO, ent); ent.pulo = false; eventos(); }
   jogo.env += dt; if (jogo.env > 1 / 15) { jogo.env = 0; if (!jogo.acabou) manda(); }
   if (!jogo.acabou) { jogo.junto = m.chegou(0) && m.chegou(1) ? jogo.junto + dt : 0; if (jogo.junto > 0.45) termina(); }
+  // recado do mundo: aparece assim que a fase começa, e as dicas esperam a vez
+  const rec = MUNDOS[F.mundo].recado, lendo = !!rec && jogo.t < 9 && !jogo.acabou; if (lendo && jogo.t > 0.4 && !jogo.recado) { jogo.recado = true; $('recado').textContent = rec; som('abraco'); palco.solta(p.x, p.y + 1.4, p.f, 30, { tipo: 'cor', cor: ['#ff3d62', '#ff8fb0', '#ffffff'], sobe: 4, g: 2, esp: 3, vida: 1.8, tam: 0.5 }); }
+  $('recado').classList.toggle('on', lendo && !!jogo.recado);
   // dicas
-  if (jogo.t > 0.8) { const k = F.dicas.reduce((a, d, n) => (p.f >= d[0] && p.ch ? n : a), -1); if (k > jogo.dica) { jogo.dica = k; const d = F.dicas[k], tx = d.length > 2 ? d[2 + i] : d[1]; if (tx) { $('dica').textContent = tx; $('dica').classList.add('on'); clearTimeout(jogo.dt); jogo.dt = setTimeout(() => $('dica').classList.remove('on'), 6500); } } }
+  if (jogo.t > 0.8 && !lendo) { const k = F.dicas.reduce((a, d, n) => (p.f >= d[0] && p.ch ? n : a), -1); if (k > jogo.dica) { jogo.dica = k; const d = F.dicas[k], tx = d.length > 2 ? d[2 + i] : d[1]; if (tx) { $('dica').textContent = tx; $('dica').classList.add('on'); clearTimeout(jogo.dt); jogo.dt = setTimeout(() => $('dica').classList.remove('on'), 6500); } } }
   // bonecos
   jogo.abraco = Math.max(0, jogo.abraco - dt); const longe = jogo.r.t && performance.now() - jogo.r.t > 4000;
   m.p.forEach((c, k) => {
